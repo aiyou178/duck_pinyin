@@ -1,0 +1,9 @@
+/target/
+/build/
+/dist/
+/configure/
+/.venv/
+__pycache__/
+*.duckdb
+*.duckdb.wal
+.DS_Store

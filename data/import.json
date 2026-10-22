@@ -1,0 +1,94 @@
+{
+  "repository": "https://github.com/aiyou178/pg_pinyin",
+  "revision": "652702323e0d8874f5609b913985774efe825848",
+  "files": {
+    "data/pinyin_mapping.csv": {
+      "upstream_path": "sql/data/pinyin_mapping.csv",
+      "bytes": 499973,
+      "sha256": "dda0962b573496b5bf9ba41acd0835de3dcbf8598cb236ac705c2474c085a0b5",
+      "modified": false
+    },
+    "data/pinyin_token.csv": {
+      "upstream_path": "sql/data/pinyin_token.csv",
+      "bytes": 2736,
+      "sha256": "9a891b4a1f348ba9cfe24074d61152dcc8e8e87e01df58b4770966bb237a9dfb",
+      "modified": false
+    },
+    "data/pinyin_words.csv": {
+      "upstream_path": "sql/data/pinyin_words.csv",
+      "bytes": 4255057,
+      "sha256": "b8fc4f84b0480c7ee46ce9a8367db49a13b849568d949822ef4fd6777d3810d7",
+      "modified": false
+    },
+    "data/manifest.json": {
+      "upstream_path": "sql/data/manifest.json",
+      "bytes": 8757,
+      "sha256": "d05c1eb7d8791d395db77d7932e10201ec91667eaa1b945319af80d9fe548a14",
+      "modified": false
+    },
+    "data/NOTICE.md": {
+      "upstream_path": "sql/data/NOTICE.md",
+      "bytes": 3098,
+      "sha256": "79c656b942e3f9b1d103d67abf3f6dbf0aaac0cd01fad3b9ad110ec50f31efb8",
+      "modified": false
+    },
+    "data/CC-BY-SA-3.0.txt": {
+      "upstream_path": "sql/data/CC-BY-SA-3.0.txt",
+      "bytes": 22240,
+      "sha256": "3f941b3b89cf7b8370ceb83cc76d2120d471b58735d8ca60238a751a48d7f72f",
+      "modified": false
+    },
+    "data/CC-BY-SA-4.0.txt": {
+      "upstream_path": "sql/data/CC-BY-SA-4.0.txt",
+      "bytes": 20137,
+      "sha256": "23ee78c8bae49cf08ea2f0c84945c66b987ebe4520881fb51b3dad4fb43d07c2",
+      "modified": false
+    },
+    "data/MIT-sources.txt": {
+      "upstream_path": "sql/data/MIT-sources.txt",
+      "bytes": 1298,
+      "sha256": "02f27db539f9bc59954ea2007cdca6a5768676d49c1d3be42e03f930c937f531",
+      "modified": false
+    },
+    "data/sources.lock.json": {
+      "upstream_path": "scripts/data/sources.lock.json",
+      "bytes": 6076,
+      "sha256": "32832065d58484a7f223a3d3a879f99ce4bd3761e90902b16587113494693837",
+      "upstream_sha256": "32832065d58484a7f223a3d3a879f99ce4bd3761e90902b16587113494693837",
+      "modified": false
+    },
+    "LICENSE": {
+      "upstream_path": "LICENSE",
+      "bytes": 1071,
+      "sha256": "63a0a69099f96bdbbff6fcf5da197110b362f9bb17caaef26dcb0a3d69ff7237",
+      "upstream_sha256": "63a0a69099f96bdbbff6fcf5da197110b362f9bb17caaef26dcb0a3d69ff7237",
+      "modified": false
+    },
+    "src/regex_phrase.rs": {
+      "upstream_path": "src/regex_phrase.rs",
+      "bytes": 11530,
+      "sha256": "6435cf6e6e8eb9b521de39ed7967c95a5b436aefa7f37e4b68b35c3b40150fc6",
+      "upstream_sha256": "723384a6487eeb4a48664de5e91ae2f21b8e306bb805b3e8cc6d2cc9d2bff15b",
+      "modified": true,
+      "modification": "Test dictionary path adjusted to ../data; Rust formatting and behavior-preserving Clippy fixes."
+    },
+    "src/query_modes.rs": {
+      "upstream_path": "src/query_modes.rs",
+      "bytes": 37044,
+      "sha256": "ec482162dfa3b65e94309871c1b1d7d2f2daa6308bc18ea44c053883b696420a",
+      "upstream_sha256": "d24dc6b740d707c4ddca6c72e335175c02ffaa6f7204e2f83577f8a2f980b5eb",
+      "modified": true,
+      "modification": "Test dictionary path adjusted to ../data; Rust formatting and behavior-preserving Clippy fixes."
+    }
+  },
+  "adaptations": [
+    "src/query_modes.rs: only test dictionary include_str path changed from ../sql/data/pinyin_token.csv to ../data/pinyin_token.csv",
+    "src/romanize.rs: PostgreSQL SPI/cache/table interfaces replaced by immutable embedded dictionary lookups and explicit MAP overlays",
+    "src/search.rs: bounded local matching replaces pg_search index integration; compatibility and query-mode parser semantics retained"
+  ],
+  "not_vendored": [
+    "sql/data/reports (generation/audit reports)",
+    "third_party (raw input source archives)",
+    "scripts/data (generator implementation and coverage baseline, except source lock)"
+  ]
+}

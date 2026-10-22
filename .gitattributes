@@ -1,0 +1,7 @@
+* text=auto eol=lf
+data/*.csv -text
+data/*.json -text
+data/*.txt -text
+data/NOTICE.md -text
+LICENSE -text
+benchmarks/results/** whitespace=-blank-at-eof

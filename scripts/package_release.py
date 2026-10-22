@@ -1,0 +1,53 @@
+"""Package an already tested native extension with its data licenses and sources."""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import zipfile
+
+from verify_imports import verify
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--runner", required=True)
+    args = parser.parse_args()
+    verify()
+    version = (ROOT / "VERSION").read_text().strip()
+    ref = os.environ.get("GITHUB_REF", "")
+    if ref.startswith("refs/tags/") and ref != f"refs/tags/v{version}":
+        raise SystemExit(f"Release tag must be v{version}")
+    binary = ROOT / "build/release/duck_pinyin.duckdb_extension"
+    info = json.loads(binary.with_suffix(".json").read_text())
+    if info["extension_version"] != version:
+        raise SystemExit("Rebuild the extension after changing VERSION")
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    info.update(source_commit=commit, runner=args.runner,
+                binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest())
+    target_platform = info["platform"]
+    suffix = f"-{args.runner}" if target_platform.startswith("linux_") else ""
+    name = f"duck_pinyin-{version}-{target_platform}{suffix}"
+    destination = ROOT / "dist"
+    destination.mkdir(exist_ok=True)
+    archive = destination / f"{name}.zip"
+    paths = [ROOT / name for name in ("LICENSE", "NOTICE.md", "README.md", "VERSION")]
+    paths += sorted((ROOT / "data").glob("*"))
+    paths += sorted((ROOT / "sql").glob("*.sql"))
+    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as package:
+        for path in paths:
+            if path.is_file():
+                package.writestr(f"{name}/{path.relative_to(ROOT).as_posix()}", path.read_bytes())
+        package.writestr(f"{name}/duck_pinyin.duckdb_extension", binary.read_bytes())
+        package.writestr(f"{name}/BUILD_INFO.json", json.dumps(info, indent=2) + "\n")
+    checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
+    archive.with_suffix(".zip.sha256").write_text(f"{checksum}  {archive.name}\n")
+    print(archive)
+
+
+if __name__ == "__main__":
+    main()

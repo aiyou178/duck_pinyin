@@ -1,0 +1,44 @@
+PYTHON ?= python3
+PYTHON_BIN ?= $(PYTHON)
+
+.PHONY: all configure configure_ci release debug test test_release test_debug test-core test-fts check benchmark set_duckdb_tag set_duckdb_version output_distribution_matrix
+all: release
+
+configure:
+	$(PYTHON_BIN) scripts/community_build.py configure --python "$(PYTHON_BIN)"
+
+configure_ci:
+	$(PYTHON_BIN) scripts/community_build.py configure --community --python "$(PYTHON_BIN)"
+
+release:
+	$(PYTHON_BIN) scripts/community_build.py build --profile release --python "$(PYTHON_BIN)"
+
+debug:
+	$(PYTHON_BIN) scripts/community_build.py build --profile debug --python "$(PYTHON_BIN)"
+
+test test_release:
+	$(PYTHON_BIN) scripts/community_build.py test --profile release --python "$(PYTHON_BIN)"
+
+test_debug:
+	$(PYTHON_BIN) scripts/community_build.py test --profile debug --python "$(PYTHON_BIN)"
+
+test-core:
+	cargo test --locked --no-default-features
+
+test-fts:
+	$(PYTHON_BIN) scripts/community_build.py test --profile release --fts --python "$(PYTHON_BIN)"
+
+check:
+	cargo fmt --check
+	cargo clippy --locked --all-targets -- -D warnings
+
+benchmark:
+	$(PYTHON_BIN) scripts/community_build.py benchmark --python "$(PYTHON_BIN)"
+
+# The extension uses a pinned C API; upstream's source-tag hooks must not alter
+# the requested DuckDB checkout or the extension's own version.
+set_duckdb_tag set_duckdb_version:
+	$(PYTHON_BIN) scripts/community_build.py engine-info
+
+output_distribution_matrix:
+	$(PYTHON_BIN) scripts/community_build.py distribution-matrix

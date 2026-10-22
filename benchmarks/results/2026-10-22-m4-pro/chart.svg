@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1145" role="img" aria-labelledby="chart-title chart-desc">
+<title id="chart-title">DuckDB pinyin benchmark measurements</title>
+<desc id="chart-desc">Conversion throughput, and search-count median latency for queries shared by all measured methods within each scale and thread setting. Top-k measurements are excluded.</desc>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<g font-family="system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" fill="#172033">
+<text x="24" y="30" font-size="20" font-weight="700">Conversion throughput</text>
+<text x="24" y="54" font-size="13" fill="#64748b">Large corpora; scan-only baseline remains in tables. Higher is faster.</text>
+<line x1="615.0" y1="79" x2="615.0" y2="403" stroke="#e8edf4"/>
+<line x1="722.5" y1="79" x2="722.5" y2="403" stroke="#e8edf4"/>
+<line x1="830.0" y1="79" x2="830.0" y2="403" stroke="#e8edf4"/>
+<line x1="937.5" y1="79" x2="937.5" y2="403" stroke="#e8edf4"/>
+<line x1="1045.0" y1="79" x2="1045.0" y2="403" stroke="#e8edf4"/>
+<text x="24" y="96" font-size="12">100,000 rows · 1 threads · mixed_text / batch256</text>
+<rect x="615" y="82" width="83.75" height="18" rx="3" fill="#4f46e5"/>
+<text x="1057" y="96" font-size="12" font-weight="600">0.255 M rows/s</text>
+<text x="24" y="123" font-size="12">100,000 rows · 1 threads · mixed_text / char</text>
+<rect x="615" y="109" width="130.87" height="18" rx="3" fill="#0d9488"/>
+<text x="1057" y="123" font-size="12" font-weight="600">0.399 M rows/s</text>
+<text x="24" y="150" font-size="12">100,000 rows · 1 threads · mixed_text / word</text>
+<rect x="615" y="136" width="84.47" height="18" rx="3" fill="#e58a19"/>
+<text x="1057" y="150" font-size="12" font-weight="600">0.257 M rows/s</text>
+<text x="24" y="177" font-size="12">100,000 rows · 4 threads · mixed_text / batch256</text>
+<rect x="615" y="163" width="84.46" height="18" rx="3" fill="#db2777"/>
+<text x="1057" y="177" font-size="12" font-weight="600">0.257 M rows/s</text>
+<text x="24" y="204" font-size="12">100,000 rows · 4 threads · mixed_text / char</text>
+<rect x="615" y="190" width="130.00" height="18" rx="3" fill="#0284c7"/>
+<text x="1057" y="204" font-size="12" font-weight="600">0.396 M rows/s</text>
+<text x="24" y="231" font-size="12">100,000 rows · 4 threads · mixed_text / word</text>
+<rect x="615" y="217" width="82.93" height="18" rx="3" fill="#7c3aed"/>
+<text x="1057" y="231" font-size="12" font-weight="600">0.253 M rows/s</text>
+<text x="24" y="258" font-size="12">1,000,000 rows · 1 threads · mixed_text / batch256</text>
+<rect x="615" y="244" width="81.46" height="18" rx="3" fill="#4f46e5"/>
+<text x="1057" y="258" font-size="12" font-weight="600">0.248 M rows/s</text>
+<text x="24" y="285" font-size="12">1,000,000 rows · 1 threads · mixed_text / char</text>
+<rect x="615" y="271" width="129.61" height="18" rx="3" fill="#0d9488"/>
+<text x="1057" y="285" font-size="12" font-weight="600">0.395 M rows/s</text>
+<text x="24" y="312" font-size="12">1,000,000 rows · 1 threads · mixed_text / word</text>
+<rect x="615" y="298" width="82.99" height="18" rx="3" fill="#e58a19"/>
+<text x="1057" y="312" font-size="12" font-weight="600">0.253 M rows/s</text>
+<text x="24" y="339" font-size="12">1,000,000 rows · 4 threads · mixed_text / batch256</text>
+<rect x="615" y="325" width="89.02" height="18" rx="3" fill="#db2777"/>
+<text x="1057" y="339" font-size="12" font-weight="600">0.271 M rows/s</text>
+<text x="24" y="366" font-size="12">1,000,000 rows · 4 threads · mixed_text / char</text>
+<rect x="615" y="352" width="430.00" height="18" rx="3" fill="#0284c7"/>
+<text x="1057" y="366" font-size="12" font-weight="600">1.311 M rows/s</text>
+<text x="24" y="393" font-size="12">1,000,000 rows · 4 threads · mixed_text / word</text>
+<rect x="615" y="379" width="317.36" height="18" rx="3" fill="#7c3aed"/>
+<text x="1057" y="393" font-size="12" font-weight="600">0.967 M rows/s</text>
+<text x="24" y="471" font-size="20" font-weight="700">Search count latency</text>
+<text x="24" y="495" font-size="13" fill="#64748b">Median of per-query medians, shared queries only; lower is faster.</text>
+<line x1="615.0" y1="520" x2="615.0" y2="736" stroke="#e8edf4"/>
+<line x1="722.5" y1="520" x2="722.5" y2="736" stroke="#e8edf4"/>
+<line x1="830.0" y1="520" x2="830.0" y2="736" stroke="#e8edf4"/>
+<line x1="937.5" y1="520" x2="937.5" y2="736" stroke="#e8edf4"/>
+<line x1="1045.0" y1="520" x2="1045.0" y2="736" stroke="#e8edf4"/>
+<text x="24" y="537" font-size="12">100,000 rows · 1 threads · Matcher scan · 12 queries</text>
+<rect x="615" y="523" width="43.31" height="18" rx="3" fill="#4f46e5"/>
+<text x="1057" y="537" font-size="12" font-weight="600">74.220 ms</text>
+<text x="24" y="564" font-size="12">100,000 rows · 1 threads · Regex scan · 12 queries</text>
+<rect x="615" y="550" width="7.49" height="18" rx="3" fill="#e58a19"/>
+<text x="1057" y="564" font-size="12" font-weight="600">12.828 ms</text>
+<text x="24" y="591" font-size="12">100,000 rows · 4 threads · Matcher scan · 12 queries</text>
+<rect x="615" y="577" width="43.46" height="18" rx="3" fill="#4f46e5"/>
+<text x="1057" y="591" font-size="12" font-weight="600">74.480 ms</text>
+<text x="24" y="618" font-size="12">100,000 rows · 4 threads · Regex scan · 12 queries</text>
+<rect x="615" y="604" width="7.53" height="18" rx="3" fill="#e58a19"/>
+<text x="1057" y="618" font-size="12" font-weight="600">12.903 ms</text>
+<text x="24" y="645" font-size="12">1,000,000 rows · 1 threads · Matcher scan · 12 queries</text>
+<rect x="615" y="631" width="430.00" height="18" rx="3" fill="#4f46e5"/>
+<text x="1057" y="645" font-size="12" font-weight="600">736.887 ms</text>
+<text x="24" y="672" font-size="12">1,000,000 rows · 1 threads · Regex scan · 12 queries</text>
+<rect x="615" y="658" width="69.80" height="18" rx="3" fill="#e58a19"/>
+<text x="1057" y="672" font-size="12" font-weight="600">119.609 ms</text>
+<text x="24" y="699" font-size="12">1,000,000 rows · 4 threads · Matcher scan · 12 queries</text>
+<rect x="615" y="685" width="118.56" height="18" rx="3" fill="#4f46e5"/>
+<text x="1057" y="699" font-size="12" font-weight="600">203.170 ms</text>
+<text x="24" y="726" font-size="12">1,000,000 rows · 4 threads · Regex scan · 12 queries</text>
+<rect x="615" y="712" width="18.96" height="18" rx="3" fill="#e58a19"/>
+<text x="1057" y="726" font-size="12" font-weight="600">32.498 ms</text>
+<text x="24" y="804" font-size="20" font-weight="700">Current FTS macro scaling</text>
+<text x="24" y="828" font-size="13" fill="#64748b">Full phrase and initials, one thread. Larger FTS execution was deliberately bounded.</text>
+<line x1="615.0" y1="853" x2="615.0" y2="1015" stroke="#e8edf4"/>
+<line x1="722.5" y1="853" x2="722.5" y2="1015" stroke="#e8edf4"/>
+<line x1="830.0" y1="853" x2="830.0" y2="1015" stroke="#e8edf4"/>
+<line x1="937.5" y1="853" x2="937.5" y2="1015" stroke="#e8edf4"/>
+<line x1="1045.0" y1="853" x2="1045.0" y2="1015" stroke="#e8edf4"/>
+<text x="24" y="870" font-size="12">100 rows · 1 thread · compat_whh</text>
+<rect x="615" y="856" width="10.13" height="18" rx="3" fill="#4f46e5"/>
+<text x="1057" y="870" font-size="12" font-weight="600">16.358 ms</text>
+<text x="24" y="897" font-size="12">100 rows · 1 thread · full_bank</text>
+<rect x="615" y="883" width="8.74" height="18" rx="3" fill="#0d9488"/>
+<text x="1057" y="897" font-size="12" font-weight="600">14.115 ms</text>
+<text x="24" y="924" font-size="12">300 rows · 1 thread · compat_whh</text>
+<rect x="615" y="910" width="37.73" height="18" rx="3" fill="#e58a19"/>
+<text x="1057" y="924" font-size="12" font-weight="600">60.902 ms</text>
+<text x="24" y="951" font-size="12">300 rows · 1 thread · full_bank</text>
+<rect x="615" y="937" width="18.31" height="18" rx="3" fill="#db2777"/>
+<text x="1057" y="951" font-size="12" font-weight="600">29.556 ms</text>
+<text x="24" y="978" font-size="12">1,000 rows · 1 thread · compat_whh</text>
+<rect x="615" y="964" width="430.00" height="18" rx="3" fill="#0284c7"/>
+<text x="1057" y="978" font-size="12" font-weight="600">694.088 ms</text>
+<text x="24" y="1005" font-size="12">1,000 rows · 1 thread · full_bank</text>
+<rect x="615" y="991" width="195.34" height="18" rx="3" fill="#7c3aed"/>
+<text x="1057" y="1005" font-size="12" font-weight="600">315.302 ms</text>
+</g></svg>
