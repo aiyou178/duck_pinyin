@@ -35,7 +35,7 @@ def main():
     destination = ROOT / "dist"
     destination.mkdir(exist_ok=True)
     archive = destination / f"{name}.zip"
-    paths = [ROOT / name for name in ("LICENSE", "NOTICE.md", "README.md", "VERSION")]
+    paths = [ROOT / name for name in ("LICENSE", "NOTICE.md", "README.md", "README.zh-CN.md", "VERSION")]
     paths += sorted((ROOT / "data").glob("*"))
     paths += sorted((ROOT / "sql").glob("*.sql"))
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as package:

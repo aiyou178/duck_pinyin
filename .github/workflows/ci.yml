@@ -3,7 +3,32 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+    # GitHub applies path filters to branch pushes and PRs. Version tags build releases.
+    paths: &ci_paths
+      - '**/*.rs'
+      - '**/*.py'
+      - '**/*.sql'
+      - 'scripts/**/*.sh'
+      - 'scripts/**/*.ps1'
+      - 'tests/**'
+      - 'data/**/*.csv'
+      - 'data/**/*.json'
+      - '*.toml'
+      - 'Cargo.lock'
+      - '.cargo/**'
+      - 'Makefile'
+      - 'requirements*.txt'
+      - 'VERSION'
+      - '.gitattributes'
+      - '.gitmodules'
+      - '.github/actions/**'
+      - '.github/workflows/*.yml'
+      - '.github/workflows/*.yaml'
+      - '!docs/**'
+      - '!benchmarks/results/**'
+      - '!**/*.md'
   pull_request:
+    paths: *ci_paths
   workflow_dispatch:
 
 permissions:

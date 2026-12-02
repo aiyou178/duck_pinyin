@@ -1,0 +1,109 @@
+# duck_pinyin
+
+[English](README.md) · **简体中文**
+
+在 DuckDB 中把汉字转为普通话拼音，按全拼或首字母搜索。「重庆银行」会按词读作 `chong qing yin hang`，输入 `whh` 可以找到「武汉黄鹤楼」。
+
+## 安装
+
+在所用 DuckDB 版本和平台上安装一次社区签名版，在需要使用拼音函数的会话中加载。
+
+```sql
+INSTALL duck_pinyin FROM community;
+LOAD duck_pinyin;
+
+SELECT extension_version FROM duckdb_extensions() WHERE extension_name = 'duck_pinyin';
+```
+
+**0.1.1** 已在 DuckDB **2.0.0 和 2.0.1** 上验证，覆盖 Linux、macOS 和 Windows，各提供 x86-64 和 ARM64 原生包。上面的查询会显示当前平台从社区仓库取得的扩展版本。[社区兼容矩阵](https://duckdb.org/community_extensions/extensions/duck_pinyin)
+
+要使用指定的 GitHub 发布版本，下载对应平台的 ZIP，用配套的 `.sha256` 文件校验后解压。Linux 包在 Ubuntu 24.04 上构建。用 `duckdb -unsigned` 启动命令行，再通过绝对路径加载文件。[0.1.1 下载](https://github.com/aiyou178/duck_pinyin/releases/tag/v0.1.1)
+
+```sql
+LOAD '/absolute/path/to/duck_pinyin.duckdb_extension';
+```
+
+## 使用
+
+逐词转换优先匹配最长词组，可以区分「重庆」的「重」和「银行」的「行」等多音字。逐字转换对每个字采用词典的第一个读音。两者均输出小写、无调、以空格分隔的拼音。
+
+```sql
+SELECT pinyin_char_romanize('重庆银行');                         -- zhong qing yin xing
+SELECT pinyin_word_romanize('重庆银行');                         -- chong qing yin hang
+SELECT pinyin_word_romanize_batch(['重庆', NULL, '音乐']);       -- ['chong qing', NULL, 'yin yue']
+SELECT pinyin_word_romanize_tokens(['重庆', '银行', 'ABC']);     -- chong qing yin hang abc
+SELECT pinyin_char_romanize('单', MAP {'单': 'shan'});           -- shan
+```
+
+将转换后的拼音列传给 `pinyin_matches`。匹配可以从列里任意音节开始，并保持查询音节的顺序。
+
+```sql
+WITH places(name) AS (VALUES ('武汉黄鹤楼'), ('重庆银行'))
+SELECT name FROM places
+WHERE pinyin_matches(pinyin_word_romanize(name), 'whh', 'initials');
+-- 武汉黄鹤楼
+
+SELECT pinyin_matches('chong qing shang ye yin hang', 'chongqingyinhang', 'full', 2);
+-- true
+```
+
+<details>
+<summary>SQL 函数与匹配规则</summary>
+
+- `pinyin_word_romanize_tokens` 接受一篇文档的分词结果。`pinyin_word_romanize_batch` 接受多篇独立文档，保留顺序和 NULL 元素。SQL 参数为 NULL 时返回 NULL。分词列表的元素和词典值必须非 NULL。
+- 用 `pinyin_char_romanize(text, chars)` 或 `pinyin_word_romanize(text, chars, words)` 为本次调用指定读音。字典和词典的类型均为 `MAP(VARCHAR, VARCHAR)`。词组长度相同时优先采用自定义读音。读音变更后应重新计算已存储的拼音列。
+- `pinyin_matches(pinyin, query [, mode [, slope [, generated_pinyin]]])` 默认采用 `compat`，按音节前缀匹配。`full` 匹配完整音节，`initials` 匹配首字母，`autocomplete` 只对最后一个音节做前缀匹配，`auto` 处理混合输入。在全拼模式下，`xi'an` 是两个音节，`xian` 是一个音节。
+- `slope` 表示整段匹配最多可跳过的音节总数，默认值为 0。查询上限为 256 个 Unicode 字符、64 个解析后的音节。空查询或非法输入均无匹配结果。未知模式或负 `slope` 会引发 SQL 错误。
+- `pinyin_regex_phrase_patterns` 和 `pinyin_regex_phrase_patterns_mode` 返回各音节的模式。`pinyin_regex_phrase`、`pinyin_regex_phrase_mode` 和全拼模式的 `pinyin_phrase` 生成 DuckDB RE2 表达式，用于匹配连续音节。匹配旧式竖线编码的读音字段时，将 `generated_pinyin` 设为 true。[SQL 示例](sql/basic.sql)
+
+</details>
+
+### 用 FTS 给搜索结果排序
+
+核心函数可独立使用。要体验 BM25 排名，在源码仓库或解压目录中启动 DuckDB 命令行，打开一个新数据库。加载 `duck_pinyin` 后执行 `.read sql/fts.sql`，即可创建示例表、官方 FTS 索引和 `pinyin_search` 宏。[FTS 示例](sql/fts.sql)
+
+```sql
+SELECT id, content FROM pinyin_search('whh') ORDER BY score DESC, id;
+-- 6 | 武汉黄鹤楼
+```
+
+修改示例文档后需要重建索引。该宏的查询基准最大测到 1,000 篇文档，在这个规模下展开词项产生了 1,140 万行中间结果。[FTS 耗时和执行计划](https://github.com/aiyou178/duck_pinyin/blob/v0.1.1/benchmarks/RESULTS.md)
+
+## 现有方案对比
+
+| 方案 | 适用场景 |
+| --- | --- |
+| **duck_pinyin** | 在 DuckDB 内转写汉字，为人名等指定读音，在 SQL 中按音节顺序或首字母匹配。 |
+| pg_pinyin | 在 PostgreSQL 中转换拼音，可搭配 ParadeDB 的 `pg_search` 检索。它提供了本项目所用的词典和转写算法。[原项目](https://github.com/aiyou178/pg_pinyin) |
+| LuaJIT `pinyin.lua` | 在 DuckDB 中通过 Lua UDF 输出带调拼音、连写拼音或首字母。[Lua 库](https://github.com/alitrack/duckdb-luajit-libs/blob/main/README_cn.md) |
+| DuckDB `fts` | 对分词后的文本做 BM25 排名。本项目的示例索引拼音列，再校验召回结果的音节顺序。[官方 FTS](https://github.com/duckdb/duckdb-fts) |
+| DuckDB `tantivy` | 对中文原文使用 jieba 分词、BM25 检索和持久命名索引。[社区扩展](https://duckdb.org/community_extensions/extensions/tantivy) |
+
+## 性能
+
+在 Apple M4 Pro 上用 DuckDB 2.0.1 和四个线程处理 100 万篇合成文档。两个版本均使用 release 构建和相同输入，表中耗时为预热后五轮的中位数。
+
+| 操作 | 0.1 | 0.1.1 | 加速比 |
+| --- | ---: | ---: | ---: |
+| 逐字转换 | 811.83 ms | 97.61 ms | 8.32× |
+| 逐词转换 | 1,078.37 ms | 187.15 ms | 5.76× |
+| 每批 256 篇逐词转换 | 3,682.31 ms | 546.80 ms | 6.73× |
+| 对拼音列执行全拼匹配 | 232.73 ms | 215.90 ms | 1.08× |
+
+新进程首次逐词转换耗时 27.26 ms，旧版为 26.28 ms。与固定版本的 pg_pinyin 核对时，240,623 条字词输入的转写结果和 123 个查询样例的期望结果全部一致。[原始计时、一致性结果与复现命令](https://github.com/aiyou178/duck_pinyin/tree/v0.1.1/benchmarks/results/2026-12-02-v0.1.1)
+
+## 构建与贡献
+
+在源码目录中使用项目固定的 Rust 工具链（1.96.0）、Python 3.12+ 和 Make。
+
+```sh
+make configure
+make release
+make check test-core test-fts
+```
+
+生成的文件为 `build/release/duck_pinyin.duckdb_extension`。反馈读音问题时，请附上输入文本、期望输出、DuckDB 版本和扩展版本。[问题反馈](https://github.com/aiyou178/duck_pinyin/issues) · [CI](https://github.com/aiyou178/duck_pinyin/actions/workflows/ci.yml)
+
+## 许可与归属
+
+扩展代码采用 MIT 许可。内置词组词典包含改编的 CC-CEDICT 数据，按 CC BY-SA 4.0 分发。再分发二进制或词典时，请保留代码和数据的许可及归属说明。[MIT 许可](LICENSE) · [移植归属](NOTICE.md) · [词典来源与许可](data/NOTICE.md)
