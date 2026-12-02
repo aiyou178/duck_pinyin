@@ -13,10 +13,11 @@ crate-type = ["cdylib", "rlib"]
 
 [features]
 default = ["extension"]
-extension = ["dep:duckdb"]
+extension = ["dep:duckdb", "duckdb/loadable-extension"]
+catalog = ["dep:duckdb"]
 
 [dependencies]
-duckdb = { version = "=1.20000.0", optional = true, features = ["loadable-extension", "vscalar"] }
+duckdb = { version = "=1.20000.0", optional = true, features = ["vscalar"] }
 unicode-normalization = "=0.1.25"
 
 [profile.release]

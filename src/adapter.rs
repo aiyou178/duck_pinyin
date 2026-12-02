@@ -1,22 +1,20 @@
-//! The only DuckDB-specific layer. Core modules remain usable without DuckDB.
+//! Shared vector handling for the native catalog and stable V1 entrypoints.
 
 use std::{
     collections::HashMap,
-    error::Error,
     panic::{AssertUnwindSafe, catch_unwind},
 };
 
 use duckdb::{
-    Connection,
-    core::{DataChunkHandle, Inserter, LogicalTypeHandle, LogicalTypeId},
+    core::Inserter,
     ffi::{
+        duckdb_data_chunk, duckdb_data_chunk_get_column_count, duckdb_data_chunk_get_size,
         duckdb_data_chunk_get_vector, duckdb_list_entry, duckdb_list_vector_get_child,
         duckdb_list_vector_get_size, duckdb_string_t, duckdb_struct_vector_get_child,
         duckdb_validity_row_is_valid, duckdb_vector, duckdb_vector_get_data,
         duckdb_vector_get_validity,
     },
     types::DuckString,
-    vscalar::{ScalarFunctionSignature, VScalar},
     vtab::arrow::WritableVector,
 };
 
@@ -33,134 +31,43 @@ const REGEX_MODE: u8 = 7;
 const PHRASE: u8 = 8;
 const MATCHES: u8 = 9;
 
-struct PinyinScalar<const OP: u8>;
+#[cfg(feature = "extension")]
+mod v1;
+#[cfg(feature = "extension")]
+pub(crate) use v1::register;
 
-pub(crate) fn register(con: &Connection) -> Result<(), Box<dyn Error>> {
-    con.register_scalar_function::<PinyinScalar<CHAR>>("pinyin_char_romanize")?;
-    con.register_scalar_function::<PinyinScalar<WORD>>("pinyin_word_romanize")?;
-    con.register_scalar_function::<PinyinScalar<TOKENS>>("pinyin_word_romanize_tokens")?;
-    con.register_scalar_function::<PinyinScalar<BATCH>>("pinyin_word_romanize_batch")?;
-    con.register_scalar_function::<PinyinScalar<PATTERNS>>("pinyin_regex_phrase_patterns")?;
-    con.register_scalar_function::<PinyinScalar<PATTERNS_MODE>>(
-        "pinyin_regex_phrase_patterns_mode",
-    )?;
-    con.register_scalar_function::<PinyinScalar<REGEX>>("pinyin_regex_phrase")?;
-    con.register_scalar_function::<PinyinScalar<REGEX_MODE>>("pinyin_regex_phrase_mode")?;
-    con.register_scalar_function::<PinyinScalar<PHRASE>>("pinyin_phrase")?;
-    con.register_scalar_function::<PinyinScalar<MATCHES>>("pinyin_matches")?;
-    Ok(())
-}
-
-impl<const OP: u8> VScalar for PinyinScalar<OP> {
-    type State = ();
-
-    fn invoke(
-        _: &Self::State,
-        input: &mut DataChunkHandle,
-        output: &mut dyn WritableVector,
-    ) -> Result<(), Box<dyn Error>> {
-        // Catch the complete callback, including vector handling, so errors
-        // have a stable SQL-facing message in addition to duckdb-rs's guard.
-        match catch_unwind(AssertUnwindSafe(|| invoke::<OP>(input, output))) {
-            Ok(Ok(())) => Ok(()),
-            // duckdb-rs uses CString when reporting errors: sanitize embedded
-            // NULs from user-controlled error messages before returning them.
-            Ok(Err(error)) => Err(error.replace('\0', "\\0").into()),
-            Err(_) => Err("duck_pinyin panicked while evaluating a function".into()),
-        }
-    }
-
-    fn signatures() -> Vec<ScalarFunctionSignature> {
-        match OP {
-            CHAR => vec![
-                signature(vec![varchar()], varchar()),
-                signature(vec![varchar(), dictionary()], varchar()),
-            ],
-            WORD => vec![
-                signature(vec![varchar()], varchar()),
-                signature(vec![varchar(), dictionary(), dictionary()], varchar()),
-            ],
-            TOKENS => vec![signature(vec![strings()], varchar())],
-            BATCH => vec![signature(vec![strings()], strings())],
-            PATTERNS => vec![
-                signature(vec![varchar()], strings()),
-                signature(vec![varchar(), boolean()], strings()),
-            ],
-            PATTERNS_MODE => vec![
-                signature(vec![varchar(), varchar()], strings()),
-                signature(vec![varchar(), varchar(), boolean()], strings()),
-            ],
-            REGEX => vec![
-                signature(vec![varchar()], varchar()),
-                signature(vec![varchar(), integer()], varchar()),
-                signature(vec![varchar(), integer(), boolean()], varchar()),
-            ],
-            REGEX_MODE => vec![
-                signature(vec![varchar(), varchar()], varchar()),
-                signature(vec![varchar(), varchar(), integer()], varchar()),
-                signature(vec![varchar(), varchar(), integer(), boolean()], varchar()),
-            ],
-            PHRASE => vec![
-                signature(vec![varchar()], varchar()),
-                signature(vec![varchar(), integer()], varchar()),
-            ],
-            MATCHES => vec![
-                signature(vec![varchar(), varchar()], boolean()),
-                signature(vec![varchar(), varchar(), varchar()], boolean()),
-                signature(vec![varchar(), varchar(), varchar(), integer()], boolean()),
-                signature(
-                    vec![varchar(), varchar(), varchar(), integer(), boolean()],
-                    boolean(),
-                ),
-            ],
-            _ => unreachable!("invalid scalar operation"),
-        }
-    }
-}
-
-fn varchar() -> LogicalTypeHandle {
-    LogicalTypeId::Varchar.into()
-}
-
-fn boolean() -> LogicalTypeHandle {
-    LogicalTypeId::Boolean.into()
-}
-
-fn integer() -> LogicalTypeHandle {
-    LogicalTypeId::Integer.into()
-}
-
-fn strings() -> LogicalTypeHandle {
-    LogicalTypeHandle::list(&varchar())
-}
-
-fn dictionary() -> LogicalTypeHandle {
-    LogicalTypeHandle::map(&varchar(), &varchar())
-}
-
-fn signature(
-    parameters: Vec<LogicalTypeHandle>,
-    result: LogicalTypeHandle,
-) -> ScalarFunctionSignature {
-    ScalarFunctionSignature::exact(parameters, result)
-}
+#[cfg(feature = "catalog")]
+mod catalog;
 
 /// Read-only view of the input. Raw C API access avoids `ListVector::child`,
 /// which reserves capacity even for input vectors and assumes a chosen size.
 /// DuckDB flattens scalar callback input, including nested child vectors.
-struct Inputs<'a> {
-    chunk: &'a DataChunkHandle,
+struct Inputs {
+    chunk: duckdb_data_chunk,
+    columns: usize,
+    rows: usize,
 }
 
-impl Inputs<'_> {
+impl Inputs {
+    // Both entrypoints borrow a live, flattened DuckDB chunk for this callback.
+    fn from_chunk(chunk: duckdb_data_chunk) -> Self {
+        unsafe {
+            Self {
+                chunk,
+                columns: duckdb_data_chunk_get_column_count(chunk) as usize,
+                rows: duckdb_data_chunk_get_size(chunk) as usize,
+            }
+        }
+    }
+
     fn vector(&self, column: usize) -> duckdb_vector {
         // SAFETY: columns come from a registered exact signature and the chunk
         // stays live for the complete callback.
-        unsafe { duckdb_data_chunk_get_vector(self.chunk.get_ptr(), column as u64) }
+        unsafe { duckdb_data_chunk_get_vector(self.chunk, column as u64) }
     }
 
     fn row_is_null(&self, row: usize) -> bool {
-        (0..self.chunk.num_columns()).any(|column| is_null(self.vector(column), row))
+        (0..self.columns).any(|column| is_null(self.vector(column), row))
     }
 
     fn string(&self, column: usize, row: usize) -> String {
@@ -275,14 +182,10 @@ fn list_bounds(vector: duckdb_vector, row: usize) -> Result<(usize, usize), Stri
     Ok((offset, end))
 }
 
-fn invoke<const OP: u8>(
-    chunk: &DataChunkHandle,
-    output: &mut dyn WritableVector,
-) -> Result<(), String> {
-    let input = Inputs { chunk };
+fn invoke<const OP: u8>(input: &Inputs, output: &mut dyn WritableVector) -> Result<(), String> {
     if OP == BATCH || OP == PATTERNS || OP == PATTERNS_MODE {
-        let mut rows = Vec::with_capacity(chunk.len());
-        for row in 0..chunk.len() {
+        let mut rows = Vec::with_capacity(input.rows);
+        for row in 0..input.rows {
             if input.row_is_null(row) {
                 rows.push(None);
             } else if OP == BATCH {
@@ -296,7 +199,7 @@ fn invoke<const OP: u8>(
                 };
                 let generated_column = if OP == PATTERNS_MODE { 2 } else { 1 };
                 let generated =
-                    chunk.num_columns() > generated_column && input.boolean(generated_column, row);
+                    input.columns > generated_column && input.boolean(generated_column, row);
                 rows.push(Some(
                     search::patterns(&value, &mode, generated)?
                         .into_iter()
@@ -309,7 +212,7 @@ fn invoke<const OP: u8>(
     }
 
     let mut vector = output.flat_vector();
-    for row in 0..chunk.len() {
+    for row in 0..input.rows {
         if input.row_is_null(row) {
             vector.set_null(row);
             continue;
@@ -317,17 +220,17 @@ fn invoke<const OP: u8>(
         if OP == MATCHES {
             let value = input.string(0, row);
             let query = input.string(1, row);
-            let mode = if chunk.num_columns() > 2 {
+            let mode = if input.columns > 2 {
                 input.string(2, row)
             } else {
                 "compat".into()
             };
-            let slope = if chunk.num_columns() > 3 {
+            let slope = if input.columns > 3 {
                 input.integer(3, row)
             } else {
                 0
             };
-            let generated = chunk.num_columns() > 4 && input.boolean(4, row);
+            let generated = input.columns > 4 && input.boolean(4, row);
             let matched = search::matches(&value, &query, &mode, generated, slope)?;
             // SAFETY: registered BOOLEAN output, row < input.len(), no other
             // mutable wrapper/reference to this output vector is held.
@@ -338,7 +241,7 @@ fn invoke<const OP: u8>(
         let result = match OP {
             CHAR => {
                 let value = input.string(0, row);
-                if chunk.num_columns() == 1 {
+                if input.columns == 1 {
                     romanize::char_romanize(&value)
                 } else {
                     romanize::char_romanize_with_overrides(&value, &input.dictionary(1, row, true)?)
@@ -346,7 +249,7 @@ fn invoke<const OP: u8>(
             }
             WORD => {
                 let value = input.string(0, row);
-                if chunk.num_columns() == 1 {
+                if input.columns == 1 {
                     romanize::word_romanize(&value)
                 } else {
                     romanize::word_romanize_with_overrides(
@@ -372,13 +275,13 @@ fn invoke<const OP: u8>(
                     _ => "compat".into(),
                 };
                 let slope_column = if OP == REGEX_MODE { 2 } else { 1 };
-                let slope = if chunk.num_columns() > slope_column {
+                let slope = if input.columns > slope_column {
                     input.integer(slope_column, row)
                 } else {
                     0
                 };
                 let generated = OP != PHRASE
-                    && chunk.num_columns() > slope_column + 1
+                    && input.columns > slope_column + 1
                     && input.boolean(slope_column + 1, row);
                 search::phrase_regex(&value, &mode, generated, slope)?
             }

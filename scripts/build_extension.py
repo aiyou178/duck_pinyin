@@ -67,6 +67,23 @@ def field(value):
     return raw.ljust(32, b"\0")
 
 
+def write_binary(source, dest, abi, version, api_version, duckdb_platform, engine):
+    # Valid Wasm custom-section prefix; native loaders locate the final 512 bytes.
+    signature = b"\x00\x93\x04\x10duckdb_signature\x80\x04"
+    metadata = ["", "", "", abi, version, api_version, duckdb_platform, "4"]
+    temporary = dest.with_suffix(".tmp")
+    temporary.write_bytes(source.read_bytes() + signature + b"".join(map(field, metadata)) + b"\0" * 256)
+    temporary.replace(dest)
+    package = tomllib.loads((ROOT / "Cargo.toml").read_text())["package"]
+    info = {"extension": package["name"], "extension_version": version,
+            "duckdb_version": engine, "platform": duckdb_platform, "abi": abi,
+            "cargo_version": package["version"], "cargo_target": PLATFORM_TARGETS[duckdb_platform],
+            "pg_pinyin_commit": json.loads((ROOT / "data/import.json").read_bytes())["revision"]}
+    if abi == "C_STRUCT":
+        info["c_api_version"] = api_version
+    dest.with_suffix(".json").write_text(json.dumps(info, indent=2) + "\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", choices=("release", "debug"), default="release")
@@ -99,20 +116,7 @@ def main():
     source = target / args.profile / filename
     dest = ROOT / "build" / args.profile / f"{extension}.duckdb_extension"
     dest.parent.mkdir(parents=True, exist_ok=True)
-    # Valid Wasm custom-section prefix; native loaders locate the final 512 bytes.
-    signature = b"\x00\x93\x04\x10duckdb_signature\x80\x04"
-    metadata = ["", "", "", "C_STRUCT", version,
-                C_API_VERSION, duckdb_platform, "4"]
-    temporary = dest.with_suffix(".tmp")
-    temporary.write_bytes(source.read_bytes() + signature + b"".join(map(field, metadata)) + b"\0" * 256)
-    temporary.replace(dest)
-    info = {"extension": extension, "extension_version": version,
-            "duckdb_version": DUCKDB_VERSION, "platform": duckdb_platform,
-            "abi": "C_STRUCT", "c_api_version": C_API_VERSION,
-            "cargo_version": manifest["package"]["version"],
-            "cargo_target": PLATFORM_TARGETS[duckdb_platform],
-            "pg_pinyin_commit": json.loads((ROOT / "data/import.json").read_bytes())["revision"]}
-    dest.with_suffix(".json").write_text(json.dumps(info, indent=2) + "\n")
+    write_binary(source, dest, "C_STRUCT", version, C_API_VERSION, duckdb_platform, DUCKDB_VERSION)
     distribution = dest.parent / "extension" / extension
     distribution.mkdir(parents=True, exist_ok=True)
     shutil.copy2(dest, distribution / dest.name)

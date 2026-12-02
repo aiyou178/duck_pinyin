@@ -6,7 +6,7 @@ mod romanization;
 pub mod romanize;
 pub mod search;
 
-#[cfg(feature = "extension")]
+#[cfg(any(feature = "extension", feature = "catalog"))]
 mod adapter;
 
 #[cfg(feature = "extension")]

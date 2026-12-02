@@ -26,6 +26,8 @@ def main():
     info = json.loads(binary.with_suffix(".json").read_text())
     if info["extension_version"] != version:
         raise SystemExit("Rebuild the extension after changing VERSION")
+    if info["abi"] != "C_STRUCT":
+        raise SystemExit("Run make portable before packaging a cross-patch release archive")
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     info.update(source_commit=commit, runner=args.runner,
                 binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest())

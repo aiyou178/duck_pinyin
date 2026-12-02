@@ -1,7 +1,7 @@
 PYTHON ?= python3
 PYTHON_BIN ?= $(PYTHON)
 
-.PHONY: all configure configure_ci release debug test test_release test_debug test-core test-fts check benchmark set_duckdb_tag set_duckdb_version output_distribution_matrix
+.PHONY: all configure configure_ci release portable debug test test_release test_debug test-core test-fts check benchmark set_duckdb_tag set_duckdb_version output_distribution_matrix
 all: release
 
 configure:
@@ -12,6 +12,9 @@ configure_ci:
 
 release:
 	$(PYTHON_BIN) scripts/community_build.py build --profile release --python "$(PYTHON_BIN)"
+
+portable:
+	$(PYTHON_BIN) scripts/community_build.py build --profile release --portable --python "$(PYTHON_BIN)"
 
 debug:
 	$(PYTHON_BIN) scripts/community_build.py build --profile debug --python "$(PYTHON_BIN)"
@@ -35,8 +38,7 @@ check:
 benchmark:
 	$(PYTHON_BIN) scripts/community_build.py benchmark --python "$(PYTHON_BIN)"
 
-# The extension uses a pinned C API; upstream's source-tag hooks must not alter
-# the requested DuckDB checkout or the extension's own version.
+# Upstream supplies the engine version for its native catalog builds.
 set_duckdb_tag set_duckdb_version:
 	$(PYTHON_BIN) scripts/community_build.py engine-info
 

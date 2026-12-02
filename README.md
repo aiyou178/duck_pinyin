@@ -58,6 +58,17 @@ SELECT pinyin_matches('chong qing shang ye yin hang', 'chongqingyinhang', 'full'
 
 </details>
 
+### Look up a function in SQL
+
+The community build proposed in [PR #3859](https://github.com/duckdb/community-extensions/pull/3859) registers English help and a runnable SQL example for every overload. After loading it, this query shows the four ways to call `pinyin_matches`. The portable GitHub v0.1.1 archives use the stable V1 C API and predate this catalog help.
+
+```sql
+SELECT parameters, description, comment, examples[1] AS example
+FROM duckdb_functions()
+WHERE function_name = 'pinyin_matches'
+ORDER BY len(parameters);
+```
+
 ### Ranked search with FTS
 
 The core functions work on their own. For BM25 ranking, load `duck_pinyin` in a fresh database and run `.read sql/fts.sql` from the checkout or extracted archive in the DuckDB CLI. The script creates a sample table, an official FTS index and the `pinyin_search` macro. [FTS example](sql/fts.sql)
@@ -94,7 +105,7 @@ The first word conversion in a fresh process took 27.26 ms, up from 26.28 ms. Re
 
 ## Build and contribute
 
-From a checkout, use the pinned Rust toolchain (1.96.0), Python 3.12+ and Make.
+From a checkout, use the pinned Rust toolchain (1.96.0), Python 3.12+, Make, CMake and a C++17 compiler.
 
 ```sh
 make configure
@@ -102,7 +113,9 @@ make release
 make check test-core test-fts
 ```
 
-The binary is written to `build/release/duck_pinyin.duckdb_extension`. To report an incorrect reading, include the input text, expected output, DuckDB version and extension version. [Issues](https://github.com/aiyou178/duck_pinyin/issues) · [CI](https://github.com/aiyou178/duck_pinyin/actions/workflows/ci.yml)
+`make release` produces the engine-matched community build at `build/release/duck_pinyin.duckdb_extension`. To test a particular patch, use a Python environment with that version of DuckDB and run `python scripts/build_catalog.py --engine 2.0.1 --test`. This installs the binary in a temporary directory, executes every catalog example and runs the SQL and FTS tests. Use `make portable` to build the stable V1 variant.
+
+To report an incorrect reading, include the input text, expected output, DuckDB version and extension version. [Issues](https://github.com/aiyou178/duck_pinyin/issues) · [CI](https://github.com/aiyou178/duck_pinyin/actions/workflows/ci.yml)
 
 ## License and attribution
 

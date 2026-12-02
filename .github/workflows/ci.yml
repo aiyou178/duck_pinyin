@@ -10,6 +10,7 @@ on:
       - '**/*.sql'
       - 'scripts/**/*.sh'
       - 'scripts/**/*.ps1'
+      - 'native/**'
       - 'tests/**'
       - 'data/**/*.csv'
       - 'data/**/*.json'
@@ -54,7 +55,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       DUCKDB_PLATFORM: ${{ matrix.platform }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:
@@ -75,7 +76,7 @@ jobs:
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked --no-default-features
       - run: python scripts/community_build.py configure --community --python python
-      - run: python scripts/community_build.py build --profile release --python python
+      - run: python scripts/community_build.py build --profile release --portable --python python
       - run: python scripts/community_build.py test --profile release --fts --python python
       - name: Load the same binary on DuckDB 2.0.0
         env:
@@ -84,6 +85,12 @@ jobs:
         run: |
           python -m pip install --only-binary=:all: duckdb==2.0.0
           python -m unittest discover -s tests -v
+      - name: Install and exercise the SQL catalog on DuckDB 2.0.0
+        run: python scripts/build_catalog.py --engine 2.0.0 --test
+      - name: Install and exercise the SQL catalog on DuckDB 2.0.1
+        run: |
+          python -m pip install --only-binary=:all: duckdb==2.0.1
+          python scripts/build_catalog.py --engine 2.0.1 --test
       - run: python scripts/package_release.py --runner ${{ matrix.os }}
       - uses: actions/upload-artifact@v7
         with:

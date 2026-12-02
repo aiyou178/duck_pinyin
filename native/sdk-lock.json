@@ -1,0 +1,26 @@
+{
+  "2.0.0": {
+    "headers_crate": "1.20000.0",
+    "headers_sha256": "ac1dcdcfde48e11bbd46112ed3b0423acd8c644413b3891e7be8104edce7fdda",
+    "static_libraries": {
+      "linux-amd64": "112d62c980f5447cd303a70b3dacbc09acd41ccb4ef6d154e8629f543a0f8568",
+      "linux-arm64": "8171b4842e68a85b2e82b342d3bf7b542a88fd6666e0c18438d7b459012494ee",
+      "osx-amd64": "7e6101ddc8de73e8dcc66f790e658e07891165d026992b40ceba20e50b01f8ec",
+      "osx-arm64": "c3a571e6d4a0da97534c631df463ab13c07f8cf78049625f5df936b7beaab9ce",
+      "windows-amd64": "9a7e2c1200209ea70cdf4535aa3fdf581c3a141137569462ed7b555cde49b112",
+      "windows-arm64": "1f9ec424605b798003e9cb558d95ec70e334ad4f53260679c7cc3934bcc06dd1"
+    }
+  },
+  "2.0.1": {
+    "headers_crate": "1.20001.0",
+    "headers_sha256": "d1c27e11ec482b43f1e55c782835ec441b3f188a065bfa0d8962b1ba678711ed",
+    "static_libraries": {
+      "linux-amd64": "2d5655fd5948dfb0cd16df5fc8f7cdf0b37948374cf0629af995cf4a5e3a4c82",
+      "linux-arm64": "3d581ff935f1836363cc459e640737cdc1892ab3ed69e74853e93f01d9d071f0",
+      "osx-amd64": "c4458122a44182f8e790d2b1e731139d7f8437ce0b14fe5a0e461612979db76b",
+      "osx-arm64": "adaada35202db67d010b06277320aa700f1313d9997b549a948349c9fd749a41",
+      "windows-amd64": "5dc279579e87ae657bc7b5e2988742a6fd6ca3cd1c326990c05bb0a0f9939bf0",
+      "windows-arm64": "e4804c699d6d1d693e0e42c6af4cd0ec7ab9617bc05609acde3aa3ebf252c652"
+    }
+  }
+}

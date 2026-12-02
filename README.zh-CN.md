@@ -58,6 +58,17 @@ SELECT pinyin_matches('chong qing shang ye yin hang', 'chongqingyinhang', 'full'
 
 </details>
 
+### 在 SQL 中查阅函数
+
+[社区 PR #3859](https://github.com/duckdb/community-extensions/pull/3859) 提交的构建为每个重载注册了英文说明和可执行的 SQL 示例。加载扩展后，下面的查询会列出 `pinyin_matches` 的四种调用方式。GitHub 已发布的 v0.1.1 通用包使用稳定 V1 C API，早于这次目录更新。
+
+```sql
+SELECT parameters, description, comment, examples[1] AS example
+FROM duckdb_functions()
+WHERE function_name = 'pinyin_matches'
+ORDER BY len(parameters);
+```
+
 ### 用 FTS 给搜索结果排序
 
 核心函数可独立使用。要体验 BM25 排名，在源码仓库或解压目录中启动 DuckDB 命令行，打开一个新数据库。加载 `duck_pinyin` 后执行 `.read sql/fts.sql`，即可创建示例表、官方 FTS 索引和 `pinyin_search` 宏。[FTS 示例](sql/fts.sql)
@@ -94,7 +105,7 @@ SELECT id, content FROM pinyin_search('whh') ORDER BY score DESC, id;
 
 ## 构建与贡献
 
-在源码目录中使用项目固定的 Rust 工具链（1.96.0）、Python 3.12+ 和 Make。
+在源码目录中使用项目固定的 Rust 工具链（1.96.0）、Python 3.12+、Make、CMake 和 C++17 编译器。
 
 ```sh
 make configure
@@ -102,7 +113,9 @@ make release
 make check test-core test-fts
 ```
 
-生成的文件为 `build/release/duck_pinyin.duckdb_extension`。反馈读音问题时，请附上输入文本、期望输出、DuckDB 版本和扩展版本。[问题反馈](https://github.com/aiyou178/duck_pinyin/issues) · [CI](https://github.com/aiyou178/duck_pinyin/actions/workflows/ci.yml)
+`make release` 会将匹配当前 DuckDB 补丁版本的社区版生成在 `build/release/duck_pinyin.duckdb_extension`。要验证指定版本，请在安装了对应 DuckDB 的 Python 环境运行 `python scripts/build_catalog.py --engine 2.0.1 --test`。该命令会把扩展安装到临时目录，执行全部目录示例并运行 SQL 和 FTS 测试。使用 `make portable` 可构建稳定 V1 通用版。
+
+反馈读音问题时，请附上输入文本、期望输出、DuckDB 版本和扩展版本。[问题反馈](https://github.com/aiyou178/duck_pinyin/issues) · [CI](https://github.com/aiyou178/duck_pinyin/actions/workflows/ci.yml)
 
 ## 许可与归属
 

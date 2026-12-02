@@ -17,7 +17,7 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DUCKDB_VERSION = "2.0.1"
+DUCKDB_VERSION = (os.environ.get("DUCKDB_VERSION") or "2.0.1").lstrip("v")
 C_API_VERSION = "v1.5.6"
 EXTENSION_NAME = "duck_pinyin"
 
@@ -87,7 +87,10 @@ def configure(requested, community):
     venv.parent.mkdir(parents=True, exist_ok=True)
     if not executable.is_file() or python_version(str(executable)) < (3, 11):
         run([interpreter, "-m", "venv", "--clear", venv])
-    run([executable, "-m", "pip", "install", "-r", ROOT / "requirements-dev.txt"])
+    requirements = ["-r", ROOT / "requirements-dev.txt"]
+    if DUCKDB_VERSION != "2.0.1":
+        requirements = ["duckdb==" + DUCKDB_VERSION]
+    run([executable, "-m", "pip", "install", *requirements])
     record = runtime_record()
     record.parent.mkdir(parents=True, exist_ok=True)
     record.write_text(json.dumps({
@@ -123,13 +126,16 @@ def extension_path(profile):
     raise FileNotFoundError("No built extension found: " + ", ".join(map(str, candidates)))
 
 
-def test_environment(executable, extension, fts):
-    footer = extension.read_bytes()[-512:]
-    if len(footer) != 512:
-        raise ValueError("Extension has no complete DuckDB metadata footer")
-    fields = [footer[offset:offset + 32].rstrip(b"\0").decode("ascii")
-              for offset in range(0, 256, 32)]
-    if fields[7] != "4" or fields[3] != "C_STRUCT" or fields[5] != C_API_VERSION:
+def read_footer(extension):
+    with extension.open("rb") as file:
+        file.seek(-512, os.SEEK_END)
+        return [file.read(32).rstrip(b"\0").decode("ascii") for _ in range(8)]
+
+
+def test_environment(executable, extension, fields, fts):
+    cpp = fields[3] == "CPP" and fields[5] == "v" + DUCKDB_VERSION
+    portable = fields[3] == "C_STRUCT" and fields[5] == C_API_VERSION
+    if fields[7] != "4" or not (cpp or portable):
         raise ValueError("Unexpected DuckDB ABI metadata in " + str(extension))
     engine = json.loads(subprocess.check_output(
         [str(executable), "-c", "import duckdb,json; "
@@ -148,7 +154,7 @@ def test_environment(executable, extension, fts):
             and fields[6] == "linux_amd64"
             and engine["platform"] == "linux_amd64_gcc4"
         )
-        if not same_linux_amd64:
+        if not (portable and same_linux_amd64):
             raise RuntimeError("Cannot test " + fields[6] + " extension with " + engine["platform"])
         env["DUCK_PINYIN_ALLOW_PLATFORM_MISMATCH"] = "1"
         print(
@@ -170,6 +176,7 @@ def main():
     parser.add_argument("--profile", choices=("release", "debug"), default="release")
     parser.add_argument("--fts", action="store_true")
     parser.add_argument("--community", action="store_true")
+    parser.add_argument("--portable", action="store_true", help="build the stable V1 release archive")
     args = parser.parse_args()
     if args.action == "engine-info":
         print("C API " + C_API_VERSION + "; qualified engine DuckDB " + DUCKDB_VERSION
@@ -186,12 +193,24 @@ def main():
         return
     executable = configured_python(args.python)
     if args.action == "build":
-        run([executable, ROOT / "scripts" / "build_extension.py", "--profile", args.profile])
+        if args.portable:
+            run([executable, ROOT / "scripts/build_extension.py", "--profile", args.profile])
+        else:
+            base = ROOT / "build" / args.profile
+            run([executable, ROOT / "scripts/build_catalog.py", "--engine", DUCKDB_VERSION, "--profile", args.profile,
+                 "--destination", base])
+            distribution = base / "extension" / EXTENSION_NAME
+            distribution.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(base / (EXTENSION_NAME + ".duckdb_extension"), distribution)
+            shutil.copy2(base / (EXTENSION_NAME + ".json"), distribution)
     elif args.action == "benchmark":
         run([executable, ROOT / "benchmarks" / "benchmark.py"])
     else:
         extension = extension_path(args.profile)
-        env = test_environment(executable, extension, args.fts)
+        fields = read_footer(extension)
+        env = test_environment(executable, extension, fields, args.fts)
+        if fields[3] == "CPP":
+            run([executable, ROOT / "tests/catalog_metadata.py", "-v"], env=env)
         run([executable, "-m", "unittest", "discover", "-s", "tests", "-v"], env=env)
 
 
