@@ -1,0 +1,17 @@
+{
+  "pg_revision": "21e2e0c6cc540302e54e3e24c86f9fb0ff833442",
+  "duckdb": "2.0.1",
+  "dictionary_rows": 240623,
+  "char_mismatches": 0,
+  "word_mismatches": 0,
+  "query_fixtures": {
+    "mode_pattern_gold": {
+      "cases": 65,
+      "mismatches": 0
+    },
+    "auto_pattern_gold": {
+      "cases": 58,
+      "mismatches": 0
+    }
+  }
+}

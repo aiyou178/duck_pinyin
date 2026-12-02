@@ -140,10 +140,10 @@ print(con.sql("""
 
 `make test-core` 检查继承的查询解析和可移植核心契约；`make test` 使用真实可加载二进制检查 SQL 类型、NULL、MAP、批量、跨向量和并行输入；`make test-fts` 强制执行官方 FTS 集成与快照重建检查，首次需要网络下载官方扩展。`make check` 检查格式和 Clippy。[CI](https://github.com/aiyou178/duck_pinyin/actions/workflows/ci.yml) 在 Linux、macOS、Windows 的 x86-64 和 ARM64 原生 runner 上构建并加载扩展。
 
-2026-10-22 本地验证：macOS ARM64、DuckDB 2.0.0、官方 FTS `2266e67d01`；43 项 Rust 核心测试和 13 项真实 SQL/FTS 集成测试通过，格式和 Clippy 通过。测试包含 270,007 行并行扫描、超过 2,048 个成员的列表，以及 FTS 插入后重建的生命周期。
+0.1.1 的本地验证覆盖 47 项 Rust 测试，另在 DuckDB 2.0.0、2.0.1 上各执行 14 项 SQL/FTS 测试。用例包含 270,007 行并行扫描、超过 2,048 个成员的列表，以及 FTS 插入后重建。与 pg_pinyin 对照的 240,623 条字词输入和 123 个查询样例全部一致。
 
 可用 `make benchmark` 测量转换、查询解析、匹配扫描和 FTS 检索；默认 100～100 万文档、1/4 线程、五轮。当前 FTS 宏存在 posting 与文档行数相乘的执行计划，因此默认只在千行以内测量其查询延迟，大规模仍测转换、扫描和索引构建。脚本保留原始计时、输入与二进制 SHA、独立命中校验、实际执行计划及可视化报告。协议与单独运行方式见 [benchmarks/README.md](benchmarks/README.md)。
 
-[本机实测结果](benchmarks/RESULTS.md)：百万行 4 线程逐词约 96.7 万条/秒，全拼直接匹配约 226 ms，等价正则扫描约 32.7 ms。当前 FTS SQL 宏的动态词项会引发严重相关执行放大，须改写后再用于大规模检索；预展开常量词项对照的百万行全拼检索约 207 ms（不含展开时间）。
+在 Apple M4 Pro、DuckDB 2.0.1 上，0.1.1 用 4 线程转换百万行，逐字耗时 97.61 ms，逐词耗时 187.15 ms，吞吐分别达到 0.1 的 8.32 倍和 5.76 倍。首次逐词调用从 26.28 ms 增至 27.26 ms。[0.1 与 0.1.1 的同机对比和一致性报告](benchmarks/results/2026-12-02-v0.1.1/README.md) · [0.1 的 FTS 分规模测量与执行计划](benchmarks/RESULTS.md)
 
 代码许可 MIT；随二进制分发的词组词典使用 CC-BY-SA-4.0，不能只带代码 LICENSE 而遗漏 `data/` 许可和归属文件。
