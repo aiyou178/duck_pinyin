@@ -2,7 +2,7 @@
 
 [![Build and test](https://github.com/aiyou178/duck_pinyin/actions/workflows/ci.yml/badge.svg)](https://github.com/aiyou178/duck_pinyin/actions/workflows/ci.yml)
 
-初始公开版本 **0.1**（Cargo SemVer 为 `0.1.0`）。原生发布包与 SHA-256 校验见
+**0.1.1** 支持 DuckDB 2.0.0 和 2.0.1。Linux、macOS 和 Windows 均提供 x86-64 与 ARM64 原生包，下载及 SHA-256 校验见
 [GitHub Releases](https://github.com/aiyou178/duck_pinyin/releases)。
 
 将 [pg_pinyin](https://github.com/aiyou178/pg_pinyin) 的词典、逐字/逐词转换和拼音查询解析移植为 DuckDB 原生可加载扩展。核心不依赖 PostgreSQL、Python UDF、外部服务或 `fts`；检索示例使用官方 `fts` 扩展提供 BM25。
@@ -22,7 +22,7 @@
 
 ## 构建与加载
 
-需要 Rust、Python 3.12+ 和 Make。当前固定 **DuckDB 2.0.0** / Rust `duckdb` crate **1.20000.0**。使用官方 Rust 模板的 C extension API 方案，无须编译 DuckDB 引擎。扩展采用 DuckDB 2.0 继续支持的稳定 V1 C API，入口与元数据均固定 `v1.5.6`，没有依赖 2.0 的新 V2 API。当前实际验证的引擎是 2.0.0，二进制仍需匹配平台；已有其他版本的系统 CLI 不会被替换。
+需要 Rust、Python 3.12+ 和 Make。构建使用 **DuckDB 2.0.1** 和 Rust `duckdb` crate **1.20000.0**。使用官方 Rust 模板的 C extension API 方案，无须编译 DuckDB 引擎。扩展采用 DuckDB 2.0 继续支持的稳定 V1 C API，入口与元数据均固定 `v1.5.6`，没有依赖 2.0 的新 V2 API。每个平台的同一份扩展二进制均在 DuckDB 2.0.0 和 2.0.1 上运行 SQL 与 FTS 测试。
 
 ```sh
 make configure
@@ -42,12 +42,12 @@ print(con.execute("SELECT pinyin_word_romanize('重庆银行')").fetchone())
 # ('chong qing yin hang',)
 ```
 
-以上 Python 请使用 `.venv/bin/python`（Windows 为 `.venv/Scripts/python.exe`）。DuckDB 2.0.0 CLI 可用 `duckdb -unsigned` 加载同一文件。社区安装需经过上游 PR 审核和正式发布；在完成收录前，使用本地构建或 GitHub 发布包。
+以上 Python 请使用 `.venv/bin/python`（Windows 为 `.venv/Scripts/python.exe`）。DuckDB 2.0.0 和 2.0.1 CLI 可用 `duckdb -unsigned` 加载匹配本机架构的文件。社区版通过 `INSTALL duck_pinyin FROM community; LOAD duck_pinyin;` 安装，可用版本与平台见 [DuckDB 社区目录](https://duckdb.org/community_extensions/extensions/duck_pinyin)。
 
 GitHub 发布包包含原生扩展、版本/源提交记录、完整数据许可与运行时词典。下载与本机
 平台匹配的 zip，解压后在开启 `allow_unsigned_extensions` 的连接中加载其中的
 `duck_pinyin.duckdb_extension`。Linux 包名包含已验证的 Ubuntu runner；该包不承诺兼容
-更旧的 glibc。社区仓库通过审核后会使用 DuckDB 官方构建环境单独生成、签名和分发。
+更旧的 glibc。社区仓库使用 DuckDB 的构建环境单独生成、签名和分发。
 
 ## 转换接口
 
@@ -72,7 +72,7 @@ SELECT pinyin_word_romanize(
 );
 ```
 
-输出为小写、无调、空格分隔的音节，ASCII 字母/数字连续片段保留，未知字符和标点作为分隔处理。转换不会枚举多音字的所有排列。词典和算法沿用上游固定提交；细节及第三方数据许可见 [NOTICE.md](NOTICE.md)。MAP 可以使用普通读音或原有 `|reading|alternative|` 编码，转换仍按上游规则取首选读音。
+输出为小写、无调、空格分隔的音节，ASCII 字母/数字连续片段保留，未知字符和标点作为分隔处理。逐词转换优先选最长词组，即使某个汉字只有词组读音。相同长度的自定义词组优先于内置词组。多字词条和外部分词提供的标签（如 `unknown-token`）保留边界；混合分词输入如 `['重', '庆ABC']` 得到 `chong qing abc`。词典和算法沿用上游固定提交；细节及第三方数据许可见 [NOTICE.md](NOTICE.md)。MAP 可以使用普通读音或原有 `|reading|alternative|` 编码，转换仍按上游规则取首选读音。
 
 任一 SQL 参数为 NULL 时返回 NULL；空字符串得到空字符串，空 batch 得到空列表。token 文档中不允许 NULL 元素，MAP 不允许 NULL 值。覆盖是每次调用的显式输入，可从业务表聚合为 MAP；没有 PostgreSQL suffix 表名、SPI 或跨连接可变词典缓存。持久化的拼音列需要在词典/覆盖规则改变后重新计算。
 
@@ -98,7 +98,7 @@ SELECT pinyin_matches('chong qing shang ye yin hang',
 | `autocomplete` | 前面音节精确匹配，仅最后音节前缀匹配 |
 | `auto` | 上游自动模式，规则见原项目查询模式说明 |
 
-空格和直/弯单引号均为音节边界：`xi'an` 为 `xi an`，`xian` 保持一个音节。非法或空查询返回不匹配，未知 mode 和负 slope 抛出 SQL 错误；所有模式限制 256 个 Unicode 字符、64 个输出音节。匹配字段应使用转换函数产生的标准小写格式。
+`full` 把 `ńg` 和 `ng2` 都识别为 `ng`。`auto` 解析 `ni3 whh` 时保持首音节精确，后三个字母匹配前缀。空格和直/弯单引号均为音节边界：`xi'an` 为 `xi an`，`xian` 保持一个音节。非法或空查询返回不匹配，未知 mode 和负 slope 抛出 SQL 错误；所有模式限制 256 个 Unicode 字符、64 个输出音节。匹配字段应使用转换函数产生的标准小写格式。
 
 底层模式接口：
 
@@ -138,7 +138,7 @@ print(con.sql("""
 
 `pdb.query`、`pdb.icu`、`@@@`、PostgreSQL DDL/索引访问方法和词典缓存管理不属于 DuckDB API。原 SQL 中的 `pinyin @@@ pinyin_regex_phrase(...)` 应迁移为 `pinyin_matches(...)` 或本例的 FTS 候选召回加匹配。`max_expansions` 不作为兼容参数伪装保留；本例采用完整词表展开。转换/匹配核心无需安装 FTS。
 
-`make test-core` 检查继承的查询解析和可移植核心契约；`make test` 使用真实可加载二进制检查 SQL 类型、NULL、MAP、批量、跨向量和并行输入；`make test-fts` 强制执行官方 FTS 集成与快照重建检查，首次需要网络下载官方扩展。`make check` 检查格式和 Clippy。CI 配置覆盖 Linux、macOS、Windows；配置存在不等于这些远端平台已经验证。
+`make test-core` 检查继承的查询解析和可移植核心契约；`make test` 使用真实可加载二进制检查 SQL 类型、NULL、MAP、批量、跨向量和并行输入；`make test-fts` 强制执行官方 FTS 集成与快照重建检查，首次需要网络下载官方扩展。`make check` 检查格式和 Clippy。[CI](https://github.com/aiyou178/duck_pinyin/actions/workflows/ci.yml) 在 Linux、macOS、Windows 的 x86-64 和 ARM64 原生 runner 上构建并加载扩展。
 
 2026-10-22 本地验证：macOS ARM64、DuckDB 2.0.0、官方 FTS `2266e67d01`；43 项 Rust 核心测试和 13 项真实 SQL/FTS 集成测试通过，格式和 Clippy 通过。测试包含 270,007 行并行扫描、超过 2,048 个成员的列表，以及 FTS 插入后重建的生命周期。
 

@@ -46,7 +46,7 @@ class ExtensionTestCase(unittest.TestCase):
                     and engine_platform == "linux_amd64_gcc4"
                     and footer[96:128].rstrip(b"\0") == b"C_STRUCT"
                     and footer[160:192].rstrip(b"\0") == b"v1.5.6"
-                    and duckdb.__version__ == "2.0.0"):
+                    and duckdb.__version__ == "2.0.1"):
                 raise RuntimeError(f"Refusing metadata override: {extension_platform} vs {engine_platform}")
             print("Community test: same-architecture linux_amd64 binary loaded in linux_amd64_gcc4 wheel with explicit metadata override", file=sys.stderr)
             config["allow_extensions_metadata_mismatch"] = "true"
@@ -68,6 +68,7 @@ class RomanizationTests(ExtensionTestCase):
             ("银行", "yin xing", "yin hang"),
             ("音乐", "yin le", "yin yue"),
             ("重庆市", "zhong qing shi", "chong qing shi"),
+            ("人从众𠈌", "ren cong zhong", "ren cong zhong yu"),
             ("我ABC们123，银行!", "wo abc men 123 yin xing", "wo abc men 123 yin hang"),
             ("  你好\t中国\n", "ni hao zhong guo", "ni hao zhong guo"),
         ]
@@ -123,6 +124,10 @@ class RomanizationTests(ExtensionTestCase):
             ),
             ["chong qing", None, "", "yin hang", "yin yue", "abc"],
         )
+        self.assertEqual(
+            self.scalar("SELECT pinyin_word_romanize_tokens(['重', '庆ABC', '！'])"),
+            "chong qing abc",
+        )
         with self.assertRaisesRegex(duckdb.Error, "(?i)null"):
             self.scalar(
                 "SELECT pinyin_word_romanize_tokens(?::VARCHAR[])", [["重庆", None]]
@@ -176,6 +181,22 @@ class RomanizationTests(ExtensionTestCase):
                     self.scalar("SELECT " + expression)
         # Errors must leave the connection usable.
         self.assertEqual(self.scalar("SELECT pinyin_word_romanize('银行')"), "yin hang")
+
+    def test_sql_overlays_choose_longest_reading_even_without_a_character_entry(self):
+        for source, chars, words, expected in [
+            ("葛优", {}, {"葛": "single", "葛优": "family name"}, "family name"),
+            ("𰀂甲", {}, {"𰀂甲": "rare jia"}, "rare jia"),
+            ("重庆市", {}, {"重庆": "shorter"}, "chong qing shi"),
+            ("甲乙丁", {}, {"甲乙": "|||"}, "ding"),
+            ("SDK!我", {"!": "bang"}, {"sdk": "kit"}, "kit bang wo"),
+        ]:
+            with self.subTest(source=source):
+                self.assertEqual(self.scalar(
+                    "SELECT pinyin_word_romanize(?, ?::MAP(VARCHAR,VARCHAR), "
+                    "?::MAP(VARCHAR,VARCHAR))",
+                    [source, {"key": list(chars), "value": list(chars.values())},
+                     {"key": list(words), "value": list(words.values())}],
+                ), expected)
 
     def test_filtered_multiple_chunks_keep_sql_nulls_aligned(self):
         expected = []
@@ -232,6 +253,11 @@ class QueryTests(ExtensionTestCase):
             ("xi a", "autocomplete", ["xi", "a.*"]),
             ("LǛ LÜÈ", "full", ["lv", "lve"]),
             ("LU:4LU:E0", "full", ["lv", "lve"]),
+            ("ńg", "full", ["ng"]),
+            ("ng2", "full", ["ng"]),
+            ("wúh", "auto", ["wu", "h.*"]),
+            ("ni3 whh", "auto", ["ni", "w.*", "h.*", "h.*"]),
+            ("wúh whh", "auto", []),
         ]
         for query, mode, expected in fixtures:
             with self.subTest(query=query, mode=mode):

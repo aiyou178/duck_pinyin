@@ -17,7 +17,7 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DUCKDB_VERSION = "2.0.0"
+DUCKDB_VERSION = "2.0.1"
 C_API_VERSION = "v1.5.6"
 EXTENSION_NAME = "duck_pinyin"
 

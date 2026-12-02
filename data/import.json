@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/aiyou178/pg_pinyin",
-  "revision": "652702323e0d8874f5609b913985774efe825848",
+  "revision": "21e2e0c6cc540302e54e3e24c86f9fb0ff833442",
   "files": {
     "data/pinyin_mapping.csv": {
       "upstream_path": "sql/data/pinyin_mapping.csv",
@@ -11,7 +11,7 @@
     "data/pinyin_token.csv": {
       "upstream_path": "sql/data/pinyin_token.csv",
       "bytes": 2736,
-      "sha256": "9a891b4a1f348ba9cfe24074d61152dcc8e8e87e01df58b4770966bb237a9dfb",
+      "sha256": "c7d1baa4878f0165e752a66c13afd2ac8a4bf72aab229fbde7ee9e12ab4afea8",
       "modified": false
     },
     "data/pinyin_words.csv": {
@@ -22,8 +22,8 @@
     },
     "data/manifest.json": {
       "upstream_path": "sql/data/manifest.json",
-      "bytes": 8757,
-      "sha256": "d05c1eb7d8791d395db77d7932e10201ec91667eaa1b945319af80d9fe548a14",
+      "bytes": 8756,
+      "sha256": "58dfd26e1a6faf38f005ef4298c9f826cfe1f6f156d945775182cd1b8939ad69",
       "modified": false
     },
     "data/NOTICE.md": {
@@ -66,25 +66,32 @@
     },
     "src/regex_phrase.rs": {
       "upstream_path": "src/regex_phrase.rs",
-      "bytes": 11530,
-      "sha256": "6435cf6e6e8eb9b521de39ed7967c95a5b436aefa7f37e4b68b35c3b40150fc6",
-      "upstream_sha256": "723384a6487eeb4a48664de5e91ae2f21b8e306bb805b3e8cc6d2cc9d2bff15b",
+      "bytes": 15153,
+      "sha256": "755310d0b47b8cdfee0b0c8f436ff9a7e99eee253fc3f4e1f1c879ff72f7edc4",
+      "upstream_sha256": "45217aa1046f231b6865bc2b6bf519257458fa1a520311da0d4c4eac6b7071df",
       "modified": true,
-      "modification": "Test dictionary path adjusted to ../data; Rust formatting and behavior-preserving Clippy fixes."
+      "modification": "Test dictionary paths use ../data; project Rust formatting and lint adjustments."
     },
     "src/query_modes.rs": {
       "upstream_path": "src/query_modes.rs",
-      "bytes": 37044,
-      "sha256": "ec482162dfa3b65e94309871c1b1d7d2f2daa6308bc18ea44c053883b696420a",
-      "upstream_sha256": "d24dc6b740d707c4ddca6c72e335175c02ffaa6f7204e2f83577f8a2f980b5eb",
+      "bytes": 40444,
+      "sha256": "d72125c94471e772d6a3699db53bb5ec2a89edd007c6a0d7b85eab472a332c17",
+      "upstream_sha256": "e3c4f3b0b05dd1688855a342fcaa35c21c89af57da4b0056d957a6d3a24135fd",
       "modified": true,
-      "modification": "Test dictionary path adjusted to ../data; Rust formatting and behavior-preserving Clippy fixes."
+      "modification": "Test dictionary paths use ../data; project Rust formatting and lint adjustments."
+    },
+    "src/romanization.rs": {
+      "upstream_path": "src/romanization.rs",
+      "bytes": 23066,
+      "sha256": "bf9f9c9f5dc03fa8943ddadcc5931756db7caccb054a90e2fd2ae9f1a3b78c71",
+      "modified": true,
+      "upstream_sha256": "41d718c3457b6207e745a064d315911885455da3a6a2caa06484770ceaaa44c6",
+      "modification": "Adapt pre-segmented tokens and ASCII MAP overrides to DuckDB contracts, omit the unused SQL seeding helper, and adjust test data paths."
     }
   },
   "adaptations": [
-    "src/query_modes.rs: only test dictionary include_str path changed from ../sql/data/pinyin_token.csv to ../data/pinyin_token.csv",
-    "src/romanize.rs: PostgreSQL SPI/cache/table interfaces replaced by immutable embedded dictionary lookups and explicit MAP overlays",
-    "src/search.rs: bounded local matching replaces pg_search index integration; compatibility and query-mode parser semantics retained"
+    "src/romanize.rs initializes embedded pg_pinyin dictionaries and applies per-call DuckDB MAP overlays.",
+    "src/search.rs consumes the upstream patterns to match DuckDB token streams with a total skipped-token budget."
   ],
   "not_vendored": [
     "sql/data/reports (generation/audit reports)",

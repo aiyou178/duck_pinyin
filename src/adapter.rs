@@ -286,13 +286,7 @@ fn invoke<const OP: u8>(
             if input.row_is_null(row) {
                 rows.push(None);
             } else if OP == BATCH {
-                rows.push(Some(
-                    input
-                        .list(0, row)?
-                        .into_iter()
-                        .map(|value| value.map(|value| romanize::word_romanize(&value)))
-                        .collect(),
-                ));
+                rows.push(Some(romanize::word_batch(&input.list(0, row)?)));
             } else {
                 let value = input.string(0, row);
                 let mode = if OP == PATTERNS_MODE {

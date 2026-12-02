@@ -2,7 +2,7 @@
 
 The Rust extension code is MIT licensed; see [LICENSE](LICENSE). It includes
 code adapted from [aiyou178/pg_pinyin](https://github.com/aiyou178/pg_pinyin)
-at commit `652702323e0d8874f5609b913985774efe825848` (Copyright 2026 Liang Zhanzhao).
+at commit `21e2e0c6cc540302e54e3e24c86f9fb0ff833442` (Copyright 2026 Liang Zhanzhao).
 
 The generated runtime dictionaries and all accompanying data license notices
 are copied byte for byte from that revision into `data/`. Their exact source
@@ -20,13 +20,12 @@ licensed under CC-BY-SA-4.0. The original full [data/NOTICE.md](data/NOTICE.md),
 [CC-BY-SA-4.0](data/CC-BY-SA-4.0.txt) licenses accompany this port. No further
 changes have been made to the dictionary data.
 
-`src/regex_phrase.rs` and `src/query_modes.rs` adapt their test dictionary
-paths to `../data/pinyin_token.csv`, apply Rust formatting, and make
-behavior-preserving Clippy fixes (one redundant borrow and one nested conditional).
-The portable romanization
-module preserves the upstream character and longest-phrase algorithms, replacing
-PostgreSQL SPI, global table-version caches, and suffix tables with immutable
-embedded dictionaries plus explicit per-call dictionary overlays. The search
+The portable parsers in `src/regex_phrase.rs` and `src/query_modes.rs` use
+the upstream algorithms with local test dictionary paths. `src/romanization.rs`
+uses the compact character dictionary and longest-phrase trie from the same
+revision. This port preserves DuckDB's explicit MAP overrides and segmented
+token boundaries. `src/romanize.rs` initializes the embedded dictionaries and
+adapts the scalar, token, and document-batch APIs. The search
 module preserves upstream token query parsing and adds bounded token-stream
 matching. Positive phrase slope is supported by dynamic programming in
 `pinyin_matches`; exported phrase regular expressions support slope zero only.

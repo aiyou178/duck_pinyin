@@ -2,6 +2,7 @@
 
 pub mod query_modes;
 pub mod regex_phrase;
+mod romanization;
 pub mod romanize;
 pub mod search;
 

@@ -14,9 +14,9 @@ import subprocess
 import sys
 import tomllib
 
+from community_build import C_API_VERSION, DUCKDB_VERSION
+
 ROOT = Path(__file__).resolve().parents[1]
-DUCKDB_VERSION = "2.0.0"
-C_API_VERSION = "v1.5.6"
 
 PLATFORM_TARGETS = {
     "linux_amd64": "x86_64-unknown-linux-gnu",
@@ -110,8 +110,8 @@ def main():
             "duckdb_version": DUCKDB_VERSION, "platform": duckdb_platform,
             "abi": "C_STRUCT", "c_api_version": C_API_VERSION,
             "cargo_version": manifest["package"]["version"],
-            "cargo_target": build_target,
-            "pg_pinyin_commit": "652702323e0d8874f5609b913985774efe825848"}
+            "cargo_target": PLATFORM_TARGETS[duckdb_platform],
+            "pg_pinyin_commit": json.loads((ROOT / "data/import.json").read_bytes())["revision"]}
     dest.with_suffix(".json").write_text(json.dumps(info, indent=2) + "\n")
     distribution = dest.parent / "extension" / extension
     distribution.mkdir(parents=True, exist_ok=True)
