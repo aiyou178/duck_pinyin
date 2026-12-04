@@ -51,7 +51,7 @@ def publish_sdk_dir(source, destination):
             raise
 
 
-def unpack(sdk_dir, version, platform):
+def unpack_headers(sdk_dir, version):
     lock = SDK[version]
     crate = lock["headers_crate"]
     crate_name = f"libduckdb-sys-{crate}"
@@ -65,6 +65,12 @@ def unpack(sdk_dir, version, platform):
                     if member.isfile() and member.name.startswith("duckdb/src/include/"):
                         src.extract(member, tmp, filter="data")
             publish_sdk_dir(Path(tmp, "duckdb/src/include"), headers)
+    return headers
+
+
+def unpack(sdk_dir, version, platform):
+    headers = unpack_headers(sdk_dir, version)
+    lock = SDK[version]
     triplet = platform.replace("_", "-")
     name = f"duckdb-static-libs-{triplet}.tar.gz"
     archive = fetch(sdk_dir, f"https://github.com/duckdb/duckdb/releases/download/v{version}/{name}",

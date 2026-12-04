@@ -1,0 +1,55 @@
+name: DuckDB-Wasm
+on:
+  push:
+    branches: [main]
+    paths: &inputs
+      - 'src/**'
+      - 'data/**'
+      - 'native/**'
+      - 'scripts/build*.py'
+      - 'scripts/community_build.py'
+      - 'tests/wasm/**'
+      - 'Cargo.*'
+      - 'Makefile'
+      - 'rust-toolchain.toml'
+      - 'VERSION'
+      - '.github/workflows/wasm.yml'
+  pull_request:
+    paths: *inputs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [wasm_eh, wasm_threads]
+    env:
+      DUCKDB_PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: emscripten-core/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984
+        with:
+          version: '6.0.9'
+      - run: make configure_ci && make "$DUCKDB_PLATFORM"
+      - working-directory: tests/wasm
+        run: |
+          npm ci
+          npx --no-install playwright-core install --with-deps chromium
+          node test.mjs "$DUCKDB_PLATFORM"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: duck-pinyin-${{ matrix.platform }}
+          path: build/${{ matrix.platform }}/extension/duck_pinyin/
+          if-no-files-found: error

@@ -1,0 +1,105 @@
+import assert from 'node:assert/strict';
+import { createReadStream } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+import { chromium } from 'playwright-core';
+
+const platform = process.argv[2];
+assert.ok(['wasm_eh', 'wasm_threads'].includes(platform), 'specify wasm_eh or wasm_threads');
+const threaded = platform === 'wasm_threads';
+const bundle = threaded ? 'threads' : 'base';
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, '../..');
+const version = (await readFile(join(root, 'VERSION'), 'utf8')).trim();
+const dist = dirname(createRequire(import.meta.url).resolve('@duckdb/duckdb-wasm'));
+const extension = 'duck_pinyin.duckdb_extension.wasm';
+const artifact = join(root, 'build', platform, 'extension/duck_pinyin', extension);
+const extensionBytes = await readFile(artifact);
+assert.ok(WebAssembly.validate(extensionBytes));
+
+const api = await build({
+  stdin: { contents: 'export * from "@duckdb/duckdb-wasm"', resolveDir: here },
+  bundle: true, format: 'iife', globalName: 'duckdb', write: false,
+});
+const assets = new Set([`duckdb-${bundle}.wasm`, `duckdb-browser-${bundle}.worker.js`]);
+if (threaded) assets.add('duckdb-browser-threads.pthread.worker.js');
+let fetched = false;
+const server = createServer((req, res) => {
+  const path = new URL(req.url, 'http://localhost').pathname;
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
+  if (path === '/') {
+    res.setHeader('Content-Type', 'text/html');
+    res.end('<script src="/api.js"></script>');
+  } else if (path === '/api.js') {
+    res.setHeader('Content-Type', 'text/javascript');
+    res.end(api.outputFiles[0].contents);
+  } else if (assets.has(path.slice(1))) {
+    res.setHeader('Content-Type', path.endsWith('.wasm') ? 'application/wasm' : 'text/javascript');
+    createReadStream(join(dist, path.slice(1))).pipe(res);
+  } else if (path === `/repository/v2.0.1/${platform}/${extension}`) {
+    fetched = true;
+    res.setHeader('Content-Type', 'application/wasm');
+    res.end(extensionBytes);
+  } else {
+    res.writeHead(404).end();
+  }
+});
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+let browser;
+try {
+  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
+  const page = await browser.newPage();
+  page.on('pageerror', error => console.error('Browser error', error));
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.evaluate(async ({ bundle, threaded }) => {
+    const url = path => new URL(path, location.href).href;
+    const worker = new Worker(url(`duckdb-browser-${bundle}.worker.js`));
+    const db = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), worker);
+    await db.instantiate(url(`duckdb-${bundle}.wasm`),
+      threaded ? url('duckdb-browser-threads.pthread.worker.js') : null);
+    await db.open({ allowUnsignedExtensions: true, extensionRepository: url('/repository'),
+                    maximumThreads: threaded ? 4 : 1 });
+    const connection = await db.connect();
+    window.query = async sql => (await connection.query(sql)).toArray().map(row => row.toJSON());
+  }, { bundle, threaded });
+  const query = sql => page.evaluate(sql => window.query(sql), sql);
+  assert.deepEqual(await query('PRAGMA platform'), [{ platform }]);
+  assert.deepEqual(await query('SELECT version() AS engine'), [{ engine: 'v2.0.1' }]);
+  await query('INSTALL duck_pinyin');
+  await query('LOAD duck_pinyin');
+  assert.ok(fetched, 'DuckDB must load the artifact produced by the Community make target');
+  assert.deepEqual(await query(`SELECT extension_version, loaded FROM duckdb_extensions()
+                                 WHERE extension_name='duck_pinyin' AND loaded`),
+                   [{ extension_version: version, loaded: true }]);
+  const catalog = await query(`SELECT function_name, len(parameters)::INT AS arity, description, comment,
+                                      examples[1] AS example FROM duckdb_functions()
+                                WHERE function_type='scalar' AND starts_with(function_name, 'pinyin_')`);
+  assert.equal(catalog.length, 22);
+  assert.equal(new Set(catalog.map(row => row.function_name)).size, 10);
+  for (const row of catalog) {
+    assert.ok(row.description && row.comment && row.example && row.arity, row.function_name);
+    assert.equal((await query(row.example)).length, 1, row.example);
+  }
+  assert.deepEqual(await query(`SELECT pinyin_char_romanize('重庆银行') AS chars,
+    pinyin_word_romanize('重庆银行') AS words, pinyin_word_romanize('音乐') AS music,
+    pinyin_matches(words,'chongqingyinhang','full') AS full,
+    pinyin_matches(words,'cqyh','initials') AS initials, pinyin_matches(words,'cqyq','initials') AS miss,
+    pinyin_word_romanize_batch(['银行',NULL,'重庆'])::VARCHAR AS batch, pinyin_word_romanize(NULL) AS missing`),
+    [{ chars: 'zhong qing yin xing', words: 'chong qing yin hang', music: 'yin yue',
+       full: true, initials: true, miss: false, batch: "['yin hang', NULL, 'chong qing']", missing: null }]);
+  await assert.rejects(query("SELECT pinyin_word_romanize_tokens(['重庆',NULL])"), /NULL list elements/i);
+  await query(`CREATE TABLE docs AS SELECT CASE WHEN i%2=0 THEN '重庆' ELSE '银行' END AS title
+               FROM range(300000) t(i)`);
+  assert.deepEqual(await query(`SELECT count(*) FILTER (WHERE pinyin_word_romanize(title)='yin hang')::INT AS hits
+                                FROM docs`), [{ hits: 150000 }]);
+  if (threaded) assert.ok((await query("SELECT current_setting('threads')::INT AS n"))[0].n > 1);
+  console.log(`DuckDB v2.0.1 ${platform}: duck_pinyin ${version}, 22 catalog examples and vector queries passed`);
+} finally {
+  await browser?.close();
+  server.close();
+}

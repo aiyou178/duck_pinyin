@@ -3,6 +3,7 @@
 /dist/
 /configure/
 /.venv/
+/tests/wasm/node_modules/
 __pycache__/
 *.duckdb
 *.duckdb.wal

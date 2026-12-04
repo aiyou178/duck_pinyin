@@ -23,6 +23,17 @@ To load a specific GitHub release, download the ZIP for your platform, verify it
 LOAD '/absolute/path/to/duck_pinyin.duckdb_extension';
 ```
 
+### DuckDB-Wasm
+
+The `wasm_eh` and `wasm_threads` targets build browser extensions for DuckDB 2.0.1 from the same Rust kernels, dictionaries and documented SQL catalog. Activate Emscripten 6.0.9 and run:
+
+```sh
+DUCKDB_PLATFORM=wasm_eh make configure_ci
+make wasm_eh wasm_threads
+```
+
+Each module is written to `build/<platform>/extension/duck_pinyin/duck_pinyin.duckdb_extension.wasm`. The browser test uses the published DuckDB-Wasm engine, a local extension repository and Chromium. Run `npm ci` and `npx playwright-core install chromium` in `tests/wasm`, followed by `node test.mjs wasm_eh` or `node test.mjs wasm_threads`. The threaded bundle runs on a cross-origin isolated page.
+
 ## Use
 
 Word conversion picks the longest dictionary phrase, which resolves readings such as `重` in `重庆` and `行` in `银行`. Character conversion picks the first dictionary reading for each character. Both produce lowercase, space-separated pinyin without tone marks.
