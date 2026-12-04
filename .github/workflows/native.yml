@@ -1,0 +1,75 @@
+name: Native archives
+on: workflow_call
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    name: Native / ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, platform: linux_amd64}
+          - {os: ubuntu-24.04-arm, platform: linux_arm64}
+          - {os: macos-15, platform: osx_arm64}
+          - {os: macos-15-intel, platform: osx_amd64}
+          - {os: windows-latest, platform: windows_amd64}
+          - {os: windows-11-arm, platform: windows_arm64}
+    runs-on: ${{ matrix.os }}
+    env:
+      DUCKDB_PLATFORM: ${{ matrix.platform }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.96.0'
+          components: rustfmt, clippy
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          architecture: ${{ endsWith(matrix.platform, 'arm64') && 'arm64' || 'x64' }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: native-v1
+      - name: Check imported data and run Rust checks
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          python scripts/verify_imports.py
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked --no-default-features
+      - run: python scripts/community_build.py configure --community --python python
+      - run: python scripts/community_build.py build --profile release --portable --python python
+      - name: Test the portable extension on DuckDB 2.0.1
+        if: github.event_name == 'pull_request'
+        run: python scripts/community_build.py test --profile release --fts --python python
+      - name: Load the same binary on DuckDB 2.0.0
+        if: github.event_name == 'pull_request'
+        env:
+          DUCK_PINYIN_EXTENSION: build/release/extension/duck_pinyin/duck_pinyin.duckdb_extension
+          DUCK_PINYIN_TEST_FTS: '1'
+        run: |
+          python -m pip install --only-binary=:all: duckdb==2.0.0
+          python -m unittest discover -s tests -v
+      - name: Install and exercise the SQL catalog on DuckDB 2.0.0
+        if: github.event_name == 'pull_request'
+        run: python scripts/build_catalog.py --engine 2.0.0 --test
+      - name: Install and exercise the SQL catalog on DuckDB 2.0.1
+        if: github.event_name == 'pull_request'
+        run: |
+          python -m pip install --only-binary=:all: duckdb==2.0.1
+          python scripts/build_catalog.py --engine 2.0.1 --test
+      - run: python scripts/package_release.py --runner ${{ matrix.os }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: duck-pinyin-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            dist/*.zip
+            dist/*.sha256

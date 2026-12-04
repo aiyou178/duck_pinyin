@@ -1,8 +1,7 @@
 name: macOS static SDK
 on:
-  push:
-    branches: [main]
-    paths: &inputs
+  pull_request:
+    paths:
       - 'native/**'
       - 'src/**'
       - 'data/**'
@@ -15,9 +14,6 @@ on:
       - 'rust-toolchain.toml'
       - 'VERSION'
       - '.github/workflows/macos-static-sdk.yml'
-  pull_request:
-    paths: *inputs
-  workflow_dispatch:
 
 permissions:
   contents: read
