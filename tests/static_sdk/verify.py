@@ -1,7 +1,6 @@
 """Link the delivered archive into a real DuckDB and compare the two published dynamic formats."""
 
 import argparse
-import gzip
 import json
 from pathlib import Path
 import shutil
@@ -14,6 +13,7 @@ import zipfile
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "scripts"))
 from build_static_sdk import ARCHES, ARCHIVE, BUILD, ENGINE, INPUTS, MIN_MACOS, VERSION, checksum, cmake, fetch
+from build_catalog import publish_sdk_dir
 
 RELEASE = "0.1.1"
 DYNAMIC = json.loads((HERE / "dynamic-lock.json").read_text())
@@ -31,24 +31,34 @@ SEARCH = """
 """
 
 
-def dynamic_controls(platform_name, dest):
+def literal(path):
+    return "'" + str(path).replace("'", "''") + "'"
+
+
+def dynamic_controls(platform_name, dest, dynamic):
     inputs = INPUTS / platform_name
+    inputs.mkdir(exist_ok=True)
     digests = DYNAMIC[platform_name]
     name = "duck_pinyin.duckdb_extension"
-    url = f"https://community-extensions.duckdb.org/v{ENGINE}/{platform_name}/{name}.gz"
-    signed = fetch(inputs, url, digests["community"])
+    expected = digests["community_binary"]
+    repository = inputs / f"community-{expected}"
+    installed = Path(f"v{ENGINE}") / platform_name / name
+    # Preserve DuckDB's real install receipt so the verifier uses the
+    # Community signing keys on every LOAD, including offline cache hits.
+    if not repository.is_dir():
+        with tempfile.TemporaryDirectory(dir=inputs) as tmp:
+            staged = Path(tmp) / "repository"
+            subprocess.run([dynamic, f"SET extension_directories=[{literal(staged)}]",
+                            "INSTALL duck_pinyin FROM community"], check=True)
+            if checksum(staged / installed) != expected:
+                raise ValueError("Community returned a different duck_pinyin binary for " + platform_name)
+            publish_sdk_dir(staged, repository)
+    if checksum(repository / installed) != expected:
+        raise ValueError("Invalid cached Community extension: " + str(repository / installed))
     release = f"duck_pinyin-{RELEASE}-{platform_name}"
     url = f"https://github.com/aiyou178/duck_pinyin/releases/download/v{RELEASE}/{release}.zip"
     portable = fetch(inputs, url, digests["portable"])
-    repository = dest / "community"
-    installed = repository / f"v{ENGINE}" / platform_name / name
-    installed.parent.mkdir(parents=True)
     (dest / "portable").mkdir()
-    with gzip.open(signed, "rb") as src, installed.open("wb") as out:
-        shutil.copyfileobj(src, out)
-    # These receipts are produced by DuckDB 2.0.1's INSTALL ... FROM community.
-    # Loading by repository verifies the binary against DuckDB's Community keys.
-    shutil.copyfile(HERE / "community" / f"{platform_name}.info", installed.with_suffix(".duckdb_extension.info"))
     with zipfile.ZipFile(portable) as zip_file, zip_file.open(f"{release}/{name}") as src:
         with (dest / "portable" / name).open("wb") as out:
             shutil.copyfileobj(src, out)
@@ -73,14 +83,11 @@ def check_macho(path, arch):
 
 
 def check_sql(builtin, dynamic, community, portable):
-    def literal(path):
-        return "'" + str(path).replace("'", "''") + "'"
-
     def query(command, sql):
         output = subprocess.check_output([*command, sql], text=True)
         return [json.loads(line) for line in output.splitlines()]
 
-    empty = community.parent / "empty"
+    empty = builtin.parent / "empty"
     empty.mkdir()
     isolate = f"SET extension_directories=[{literal(empty)}]"
     static = [builtin, isolate]
@@ -140,7 +147,7 @@ def main():
               f"-DDUCK_PINYIN_SDK={sdk}")
         subprocess.run(["cmake", "--build", build, "--target", "builtin_query", "dynamic_query"], check=True)
         check_macho(build / "libbuiltin_engine.dylib", args.arch)
-        community, portable = dynamic_controls(ARCHES[args.arch], sdk)
+        community, portable = dynamic_controls(ARCHES[args.arch], sdk, build / "dynamic_query")
         check_sql(build / "builtin_query", build / "dynamic_query", community, portable)
 
 

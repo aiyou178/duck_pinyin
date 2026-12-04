@@ -12,6 +12,8 @@ foreach(mode IN ITEMS builtin dynamic)
     set(extensions core_functions json loadable_extensions)
     if(mode STREQUAL "builtin")
         list(APPEND extensions duck_pinyin)
+    else()
+        list(APPEND extensions httplib)
     endif()
     duckdb_link_extensions(${mode}_engine PRIVATE ${extensions})
 
