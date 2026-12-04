@@ -25,14 +25,14 @@ LOAD '/absolute/path/to/duck_pinyin.duckdb_extension';
 
 ### DuckDB-Wasm
 
-The `wasm_eh` and `wasm_threads` targets build browser extensions for DuckDB 2.0.1 from the same Rust kernels, dictionaries and documented SQL catalog. Activate Emscripten 6.0.9 and run:
+The `wasm_eh` and `wasm_threads` targets build browser extensions for DuckDB 2.0.0 and 2.0.1 from the same Rust kernels, dictionaries and documented SQL catalog. Activate Emscripten 6.0.9 and run:
 
 ```sh
 DUCKDB_PLATFORM=wasm_eh make configure_ci
 make wasm_eh wasm_threads
 ```
 
-Each module is written to `build/<platform>/extension/duck_pinyin/duck_pinyin.duckdb_extension.wasm`. The browser test uses the published DuckDB-Wasm engine, a local extension repository and Chromium. Run `npm ci` and `npx playwright-core install chromium` in `tests/wasm`, followed by `node test.mjs wasm_eh` or `node test.mjs wasm_threads`. The threaded bundle runs on a cross-origin isolated page.
+The default engine is 2.0.1. Set `DUCKDB_VERSION=2.0.0` in the environment to build and test the earlier patch. The module is saved under `build/wasm/<version>/<platform>/` and staged at `build/<platform>/extension/duck_pinyin/duck_pinyin.duckdb_extension.wasm` for Community CI. The browser test uses the published DuckDB-Wasm engine, a local extension repository and Chromium. Run `npm ci` and `npx playwright-core install chromium` in `tests/wasm`, followed by `node test.mjs wasm_eh` or `node test.mjs wasm_threads`. The threaded bundle runs on a cross-origin isolated page.
 
 ## Use
 

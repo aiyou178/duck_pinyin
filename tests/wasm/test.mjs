@@ -12,17 +12,20 @@ const platform = process.argv[2];
 assert.ok(['wasm_eh', 'wasm_threads'].includes(platform), 'specify wasm_eh or wasm_threads');
 const threaded = platform === 'wasm_threads';
 const bundle = threaded ? 'threads' : 'base';
+const engine = (process.env.DUCKDB_VERSION || 'v2.0.1').replace(/^v/, '');
+const packages = { '2.0.0': 'duckdb-wasm-2-0-0', '2.0.1': '@duckdb/duckdb-wasm' };
+assert.ok(Object.hasOwn(packages, engine), `unknown DuckDB-Wasm test engine ${engine}`);
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
 const version = (await readFile(join(root, 'VERSION'), 'utf8')).trim();
-const dist = dirname(createRequire(import.meta.url).resolve('@duckdb/duckdb-wasm'));
+const dist = dirname(createRequire(import.meta.url).resolve(packages[engine]));
 const extension = 'duck_pinyin.duckdb_extension.wasm';
 const artifact = join(root, 'build', platform, 'extension/duck_pinyin', extension);
 const extensionBytes = await readFile(artifact);
 assert.ok(WebAssembly.validate(extensionBytes));
 
 const api = await build({
-  stdin: { contents: 'export * from "@duckdb/duckdb-wasm"', resolveDir: here },
+  stdin: { contents: `export * from ${JSON.stringify(packages[engine])}`, resolveDir: here },
   bundle: true, format: 'iife', globalName: 'duckdb', write: false,
 });
 const assets = new Set([`duckdb-${bundle}.wasm`, `duckdb-browser-${bundle}.worker.js`]);
@@ -41,7 +44,7 @@ const server = createServer((req, res) => {
   } else if (assets.has(path.slice(1))) {
     res.setHeader('Content-Type', path.endsWith('.wasm') ? 'application/wasm' : 'text/javascript');
     createReadStream(join(dist, path.slice(1))).pipe(res);
-  } else if (path === `/repository/v2.0.1/${platform}/${extension}`) {
+  } else if (path === `/repository/v${engine}/${platform}/${extension}`) {
     fetched = true;
     res.setHeader('Content-Type', 'application/wasm');
     res.end(extensionBytes);
@@ -69,13 +72,19 @@ try {
   }, { bundle, threaded });
   const query = sql => page.evaluate(sql => window.query(sql), sql);
   assert.deepEqual(await query('PRAGMA platform'), [{ platform }]);
-  assert.deepEqual(await query('SELECT version() AS engine'), [{ engine: 'v2.0.1' }]);
+  assert.deepEqual(await query('SELECT version() AS engine'), [{ engine: `v${engine}` }]);
   await query('INSTALL duck_pinyin');
   await query('LOAD duck_pinyin');
   assert.ok(fetched, 'DuckDB must load the artifact produced by the Community make target');
   assert.deepEqual(await query(`SELECT extension_version, loaded FROM duckdb_extensions()
                                  WHERE extension_name='duck_pinyin' AND loaded`),
                    [{ extension_version: version, loaded: true }]);
+  // First use of the embedded dictionary on more than two row groups.
+  if (threaded) assert.ok((await query("SELECT current_setting('threads')::INT AS n"))[0].n > 1);
+  await query(`CREATE TABLE docs AS SELECT CASE WHEN i%2=0 THEN '重庆' ELSE '银行' END AS title
+               FROM range(300000) t(i)`);
+  assert.deepEqual(await query(`SELECT count(*) FILTER (WHERE pinyin_word_romanize(title)='yin hang')::INT AS hits
+                                FROM docs`), [{ hits: 150000 }]);
   const catalog = await query(`SELECT function_name, len(parameters)::INT AS arity, description, comment,
                                       examples[1] AS example FROM duckdb_functions()
                                 WHERE function_type='scalar' AND starts_with(function_name, 'pinyin_')`);
@@ -89,16 +98,13 @@ try {
     pinyin_word_romanize('重庆银行') AS words, pinyin_word_romanize('音乐') AS music,
     pinyin_matches(words,'chongqingyinhang','full') AS full,
     pinyin_matches(words,'cqyh','initials') AS initials, pinyin_matches(words,'cqyq','initials') AS miss,
-    pinyin_word_romanize_batch(['银行',NULL,'重庆'])::VARCHAR AS batch, pinyin_word_romanize(NULL) AS missing`),
+    pinyin_word_romanize_batch(['银行',NULL,'重庆']) IS NOT DISTINCT FROM ['yin hang',NULL,'chong qing'] AS batch,
+    pinyin_word_romanize(NULL) AS missing`),
     [{ chars: 'zhong qing yin xing', words: 'chong qing yin hang', music: 'yin yue',
-       full: true, initials: true, miss: false, batch: "['yin hang', NULL, 'chong qing']", missing: null }]);
+       full: true, initials: true, miss: false, batch: true, missing: null }]);
   await assert.rejects(query("SELECT pinyin_word_romanize_tokens(['重庆',NULL])"), /NULL list elements/i);
-  await query(`CREATE TABLE docs AS SELECT CASE WHEN i%2=0 THEN '重庆' ELSE '银行' END AS title
-               FROM range(300000) t(i)`);
-  assert.deepEqual(await query(`SELECT count(*) FILTER (WHERE pinyin_word_romanize(title)='yin hang')::INT AS hits
-                                FROM docs`), [{ hits: 150000 }]);
-  if (threaded) assert.ok((await query("SELECT current_setting('threads')::INT AS n"))[0].n > 1);
-  console.log(`DuckDB v2.0.1 ${platform}: duck_pinyin ${version}, 22 catalog examples and vector queries passed`);
+  assert.deepEqual(await query("SELECT pinyin_word_romanize('银行') AS value"), [{ value: 'yin hang' }]);
+  console.log(`DuckDB v${engine} ${platform}: duck_pinyin ${version}, 22 catalog examples and vector queries passed`);
 } finally {
   await browser?.close();
   server.close();

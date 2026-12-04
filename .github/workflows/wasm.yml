@@ -23,14 +23,16 @@ permissions:
 
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
+        engine: ['2.0.0', '2.0.1']
         platform: [wasm_eh, wasm_threads]
     env:
       DUCKDB_PLATFORM: ${{ matrix.platform }}
+      DUCKDB_VERSION: ${{ matrix.engine }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -50,6 +52,6 @@ jobs:
           node test.mjs "$DUCKDB_PLATFORM"
       - uses: actions/upload-artifact@v7
         with:
-          name: duck-pinyin-${{ matrix.platform }}
+          name: duck-pinyin-${{ matrix.engine }}-${{ matrix.platform }}
           path: build/${{ matrix.platform }}/extension/duck_pinyin/
           if-no-files-found: error

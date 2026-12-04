@@ -27,7 +27,7 @@ def build(platform, engine):
     if not shutil.which("em++"):
         raise SystemExit("Activate Emscripten 6.0.9 before building DuckDB-Wasm.")
     headers = unpack_headers(ROOT / "build/catalog-sdk" / engine, engine)
-    destination = ROOT / "build" / platform / "extension/duck_pinyin"
+    destination = ROOT / "build/wasm" / engine / platform
     destination.mkdir(parents=True, exist_ok=True)
     target_dir = ROOT / "build" / platform / "cargo"
     rust_flags = ["-Crelocation-model=pic"]
@@ -37,6 +37,8 @@ def build(platform, engine):
         cpp_flags.extend(["-pthread", "-sSHARED_MEMORY=1"])
     else:
         cpp_flags.append("-DDUCKDB_NO_THREADS=1")
+    # libduckdb-sys uses pre-generated C bindings here. At the final link
+    # those symbols resolve to the Wasm host, which owns the vectors.
     env = dict(os.environ, CARGO_TARGET_DIR=str(target_dir), DUCKDB_DOWNLOAD_LIB="0", DUCKDB_STATIC="0",
                DUCKDB_INCLUDE_DIR=str(headers), DUCKDB_LIB_DIR=str(headers),
                CARGO_ENCODED_RUSTFLAGS="\x1f".join(rust_flags))
@@ -52,8 +54,17 @@ def build(platform, engine):
                         "-sSIDE_MODULE=2", "-sEXPORTED_FUNCTIONS=_duck_pinyin_duckdb_cpp_init",
                         "-o", module], check=True)
         binary = destination / "duck_pinyin.duckdb_extension.wasm"
-        write_binary(module, binary, "CPP", version, "v" + engine, platform, engine, rust_target=TARGET)
-    print(binary)
+        packaged = Path(tmp) / binary.name
+        write_binary(module, packaged, "CPP", version, "v" + engine, platform, engine, rust_target=TARGET)
+        published = ROOT / "build" / platform / "extension/duck_pinyin"
+        published.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=published) as staging:
+            for path in (packaged.with_suffix(".json"), packaged):
+                pending = Path(staging) / path.name
+                shutil.copyfile(path, pending)
+                pending.replace(published / path.name)
+                path.replace(destination / path.name)
+    print(binary, flush=True)
 
 
 if __name__ == "__main__":
