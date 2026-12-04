@@ -42,7 +42,8 @@ def engine_inputs(platform_name):
     source_dir = unpack(source, INPUTS / f"src-{ENGINE}", f"duckdb-{ENGINE}/external/duckdb/")
     triplet = platform_name.replace("_", "-")
     name = f"duckdb-static-libs-{triplet}.tar.gz"
-    archive = fetch(INPUTS, f"https://install.duckdb.org/v{ENGINE}/{name}", LOCK["static_libraries"][triplet])
+    url = f"https://github.com/duckdb/duckdb/releases/download/v{ENGINE}/{name}"
+    archive = fetch(INPUTS, url, LOCK["static_libraries"][triplet])
     return source_dir, unpack(archive, INPUTS / f"{ENGINE}-{triplet}")
 
 
@@ -85,6 +86,7 @@ def package(sdk, archive):
                         info.size = path.stat().st_size
                         with path.open("rb") as data:
                             tar.addfile(info, data)
+        pending.chmod(0o644)
         pending.replace(archive)
     finally:
         pending.unlink(missing_ok=True)

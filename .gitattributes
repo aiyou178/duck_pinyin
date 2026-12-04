@@ -4,4 +4,5 @@ data/*.json -text
 data/*.txt -text
 data/NOTICE.md -text
 LICENSE -text
+tests/static_sdk/community/*.info binary
 benchmarks/results/** whitespace=-blank-at-eof

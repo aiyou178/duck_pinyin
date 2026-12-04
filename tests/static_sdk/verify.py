@@ -40,14 +40,19 @@ def dynamic_controls(platform_name, dest):
     release = f"duck_pinyin-{RELEASE}-{platform_name}"
     url = f"https://github.com/aiyou178/duck_pinyin/releases/download/v{RELEASE}/{release}.zip"
     portable = fetch(inputs, url, digests["portable"])
-    for kind in ("community", "portable"):
-        (dest / kind).mkdir()
-    with gzip.open(signed, "rb") as src, (dest / "community" / name).open("wb") as out:
+    repository = dest / "community"
+    installed = repository / f"v{ENGINE}" / platform_name / name
+    installed.parent.mkdir(parents=True)
+    (dest / "portable").mkdir()
+    with gzip.open(signed, "rb") as src, installed.open("wb") as out:
         shutil.copyfileobj(src, out)
+    # These receipts are produced by DuckDB 2.0.1's INSTALL ... FROM community.
+    # Loading by repository verifies the binary against DuckDB's Community keys.
+    shutil.copyfile(HERE / "community" / f"{platform_name}.info", installed.with_suffix(".duckdb_extension.info"))
     with zipfile.ZipFile(portable) as zip_file, zip_file.open(f"{release}/{name}") as src:
         with (dest / "portable" / name).open("wb") as out:
             shutil.copyfileobj(src, out)
-    return dest / "community" / name, dest / "portable" / name
+    return repository, dest / "portable" / name
 
 
 def check_macho(path, arch):
@@ -75,22 +80,26 @@ def check_sql(builtin, dynamic, community, portable):
         output = subprocess.check_output([*command, sql], text=True)
         return [json.loads(line) for line in output.splitlines()]
 
-    empty = community.parents[1] / "empty"
+    empty = community.parent / "empty"
     empty.mkdir()
     isolate = f"SET extension_directories=[{literal(empty)}]"
-    static = [builtin, isolate, "SET enable_external_access=false"]
-    signed = [dynamic, isolate, "LOAD " + literal(community)]
+    static = [builtin, isolate]
+    signed = [dynamic, f"SET extension_directories=[{literal(community)}]", "LOAD duck_pinyin FROM community"]
     v1 = [dynamic, "--unsigned", isolate, "LOAD " + literal(portable)]
     status = """SELECT json_array(version(), extension_version, install_mode, installed, loaded,
                     current_setting('allow_unsigned_extensions'))
                 FROM duckdb_extensions() WHERE extension_name = 'duck_pinyin'"""
     actual = query(static, status)
     assert actual == [["v" + ENGINE, VERSION, "STATICALLY_LINKED", True, True, False]], actual
+    assert query([*static, "LOAD duck_pinyin"], status) == actual
     assert query([dynamic, isolate], status) == []
     signed_status, = query(signed, status)
-    assert signed_status[:2] == ["v" + ENGINE, RELEASE] and signed_status[4:] == [True, False], signed_status
+    assert signed_status == ["v" + ENGINE, RELEASE, "REPOSITORY", True, True, False], signed_status
     print(f"DuckDB {actual[0][0]} / duck_pinyin {actual[0][1]} / {actual[0][2]}", flush=True)
 
+    # duckdb_extensions() enumerates installation directories. Disable all
+    # external access for the subsequent catalog and scalar queries.
+    static.append("SET enable_external_access=false")
     catalog = query(static, CATALOG)
     assert len(catalog) == 22 and len({row[0] for row in catalog}) == 10
     assert all(all(row) for row in catalog)
