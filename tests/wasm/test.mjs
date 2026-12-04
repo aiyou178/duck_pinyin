@@ -54,11 +54,20 @@ const server = createServer((req, res) => {
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 let browser;
+let stage = 'starting Chromium';
+const deadline = setTimeout(() => {
+  console.error(`Timed out ${stage} on DuckDB ${engine} ${platform}`);
+  void browser?.close();
+}, 120_000);
 try {
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
   const page = await browser.newPage();
   page.on('pageerror', error => console.error('Browser error', error));
+  page.on('console', msg => {
+    if (msg.type() === 'error') console.error(msg.text());
+  });
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  stage = 'opening DuckDB';
   await page.evaluate(async ({ bundle, threaded }) => {
     const url = path => new URL(path, location.href).href;
     const worker = new Worker(url(`duckdb-browser-${bundle}.worker.js`));
@@ -70,7 +79,10 @@ try {
     const connection = await db.connect();
     window.query = async sql => (await connection.query(sql)).toArray().map(row => row.toJSON());
   }, { bundle, threaded });
-  const query = sql => page.evaluate(sql => window.query(sql), sql);
+  const query = sql => {
+    stage = `running ${sql.trim().slice(0, 100)}`;
+    return page.evaluate(sql => window.query(sql), sql);
+  };
   assert.deepEqual(await query('PRAGMA platform'), [{ platform }]);
   assert.deepEqual(await query('SELECT version() AS engine'), [{ engine: `v${engine}` }]);
   await query('INSTALL duck_pinyin');
@@ -106,6 +118,7 @@ try {
   assert.deepEqual(await query("SELECT pinyin_word_romanize('银行') AS value"), [{ value: 'yin hang' }]);
   console.log(`DuckDB v${engine} ${platform}: duck_pinyin ${version}, 22 catalog examples and vector queries passed`);
 } finally {
+  clearTimeout(deadline);
   await browser?.close();
   server.close();
 }

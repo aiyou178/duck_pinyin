@@ -45,11 +45,10 @@ jobs:
         with:
           version: '6.0.9'
       - run: make configure_ci && make "$DUCKDB_PLATFORM"
+      - run: npm ci --prefix tests/wasm
       - working-directory: tests/wasm
-        run: |
-          npm ci
-          npx --no-install playwright-core install --with-deps chromium
-          node test.mjs "$DUCKDB_PLATFORM"
+        run: npx --no-install playwright-core install --with-deps --only-shell chromium
+      - run: node tests/wasm/test.mjs "$DUCKDB_PLATFORM"
       - uses: actions/upload-artifact@v7
         with:
           name: duck-pinyin-${{ matrix.engine }}-${{ matrix.platform }}
