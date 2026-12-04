@@ -1,8 +1,7 @@
 name: DuckDB-Wasm
 on:
-  push:
-    branches: [main]
-    paths: &inputs
+  pull_request:
+    paths:
       - 'src/**'
       - 'data/**'
       - 'native/**'
@@ -14,9 +13,6 @@ on:
       - 'rust-toolchain.toml'
       - 'VERSION'
       - '.github/workflows/wasm.yml'
-  pull_request:
-    paths: *inputs
-  workflow_dispatch:
 
 permissions:
   contents: read
