@@ -8,7 +8,15 @@ configure:
 	$(PYTHON_BIN) scripts/community_build.py configure --python "$(PYTHON_BIN)"
 
 configure_ci:
+ifneq ($(filter wasm_eh wasm_threads,$(DUCKDB_PLATFORM)),)
+	$(PYTHON_BIN) scripts/build_wasm.py configure
+else
 	$(PYTHON_BIN) scripts/community_build.py configure --community --python "$(PYTHON_BIN)"
+endif
+
+.PHONY: wasm_eh wasm_threads
+wasm_eh wasm_threads:
+	$(PYTHON_BIN) scripts/build_wasm.py $@
 
 release:
 	$(PYTHON_BIN) scripts/community_build.py build --profile release --python "$(PYTHON_BIN)"

@@ -67,7 +67,7 @@ def field(value):
     return raw.ljust(32, b"\0")
 
 
-def write_binary(source, dest, abi, version, api_version, duckdb_platform, engine):
+def write_binary(source, dest, abi, version, api_version, duckdb_platform, engine, *, rust_target=None):
     # Valid Wasm custom-section prefix; native loaders locate the final 512 bytes.
     signature = b"\x00\x93\x04\x10duckdb_signature\x80\x04"
     metadata = ["", "", "", abi, version, api_version, duckdb_platform, "4"]
@@ -77,7 +77,7 @@ def write_binary(source, dest, abi, version, api_version, duckdb_platform, engin
     package = tomllib.loads((ROOT / "Cargo.toml").read_text())["package"]
     info = {"extension": package["name"], "extension_version": version,
             "duckdb_version": engine, "platform": duckdb_platform, "abi": abi,
-            "cargo_version": package["version"], "cargo_target": PLATFORM_TARGETS[duckdb_platform],
+            "cargo_version": package["version"], "cargo_target": rust_target or PLATFORM_TARGETS[duckdb_platform],
             "pg_pinyin_commit": json.loads((ROOT / "data/import.json").read_bytes())["revision"]}
     if abi == "C_STRUCT":
         info["c_api_version"] = api_version

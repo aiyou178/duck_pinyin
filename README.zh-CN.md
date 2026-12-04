@@ -25,6 +25,17 @@ SELECT extension_version FROM duckdb_extensions() WHERE extension_name = 'duck_p
 LOAD '/absolute/path/to/duck_pinyin.duckdb_extension';
 ```
 
+### DuckDB-Wasm
+
+DuckDB 2.0.0 和 2.0.1 的浏览器版可使用 `wasm_eh` 单线程扩展或 `wasm_threads` 共享内存扩展。两个模块复用相同的 Rust 算法、词典以及带说明和示例的 SQL 函数。启用 Emscripten 6.0.9 后运行：
+
+```sh
+DUCKDB_PLATFORM=wasm_eh make configure_ci
+make wasm_eh wasm_threads
+```
+
+默认引擎为 2.0.1。构建与测试 2.0.0 时设置环境变量 `DUCKDB_VERSION=2.0.0`。产物保存在 `build/wasm/<版本>/<平台>/`，同时写入 Community CI 使用的 `build/<平台>/extension/duck_pinyin/duck_pinyin.duckdb_extension.wasm`。在 `tests/wasm` 目录执行 `npm ci` 和 `npx playwright-core install chromium`，再运行 `node test.mjs wasm_eh` 或 `node test.mjs wasm_threads` 可验证浏览器加载与查询。多线程引擎需要启用跨源隔离的页面。
+
 ## 使用
 
 逐词转换优先匹配最长词组，可以区分「重庆」的「重」和「银行」的「行」等多音字。逐字转换对每个字采用词典的第一个读音。两者均输出小写、无调、以空格分隔的拼音。
