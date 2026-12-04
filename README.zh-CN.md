@@ -65,7 +65,7 @@ SELECT pinyin_matches('chong qing shang ye yin hang', 'chongqingyinhang', 'full'
 
 - `pinyin_word_romanize_tokens` 接受一篇文档的分词结果。`pinyin_word_romanize_batch` 接受多篇独立文档，保留顺序和 NULL 元素。SQL 参数为 NULL 时返回 NULL。分词列表的元素和词典值必须非 NULL。
 - 用 `pinyin_char_romanize(text, chars)` 或 `pinyin_word_romanize(text, chars, words)` 为本次调用指定读音。字典和词典的类型均为 `MAP(VARCHAR, VARCHAR)`。词组长度相同时优先采用自定义读音。读音变更后应重新计算已存储的拼音列。
-- `pinyin_matches(pinyin, query [, mode [, slope [, generated_pinyin]]])` 默认采用 `compat`，按音节前缀匹配。`full` 匹配完整音节，`initials` 匹配首字母，`autocomplete` 只对最后一个音节做前缀匹配，`auto` 处理混合输入。在全拼模式下，`xi'an` 是两个音节，`xian` 是一个音节。
+- `pinyin_matches(pinyin, query [, mode [, slope [, generated_pinyin]]])` 默认采用 `compat`，按音节前缀匹配。`full` 匹配完整音节，`initials` 匹配首字母，`autocomplete` 只对最后一个音节做前缀匹配，`auto` 处理混合输入。解析完整音节时优先采用最长音节，连写部分遇到无法解析的后缀时再尝试较短音节，例如将 `tuikuanguize` 切分为 `tui kuan gui ze`。空格和撇号显式划分音节，因此 `xi'an` 是两个音节，`xian` 是一个音节。
 - `slope` 表示整段匹配最多可跳过的音节总数，默认值为 0。查询上限为 256 个 Unicode 字符、64 个解析后的音节。空查询或非法输入均无匹配结果。未知模式或负 `slope` 会引发 SQL 错误。
 - `pinyin_regex_phrase_patterns` 和 `pinyin_regex_phrase_patterns_mode` 返回各音节的模式。`pinyin_regex_phrase`、`pinyin_regex_phrase_mode` 和全拼模式的 `pinyin_phrase` 生成 DuckDB RE2 表达式，用于匹配连续音节。匹配旧式竖线编码的读音字段时，将 `generated_pinyin` 设为 true。[SQL 示例](sql/basic.sql)
 

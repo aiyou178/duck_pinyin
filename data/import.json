@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/aiyou178/pg_pinyin",
-  "revision": "21e2e0c6cc540302e54e3e24c86f9fb0ff833442",
+  "revision": "c1444584e41eabec32d86d8b5c9a09dbad9cf1b8",
   "files": {
     "data/pinyin_mapping.csv": {
       "upstream_path": "sql/data/pinyin_mapping.csv",
@@ -66,19 +66,19 @@
     },
     "src/regex_phrase.rs": {
       "upstream_path": "src/regex_phrase.rs",
-      "bytes": 15153,
-      "sha256": "755310d0b47b8cdfee0b0c8f436ff9a7e99eee253fc3f4e1f1c879ff72f7edc4",
-      "upstream_sha256": "45217aa1046f231b6865bc2b6bf519257458fa1a520311da0d4c4eac6b7071df",
+      "bytes": 15462,
+      "sha256": "35a040eb27f4ca2afcae2de8dad9cbbf2843b4b7a5797c733c011180cf67c823",
+      "upstream_sha256": "4eb70897eeae9b4d5c661daa0eaad641264ce36fd107f59768d23aa11b28800c",
       "modified": true,
-      "modification": "Test dictionary paths use ../data; project Rust formatting and lint adjustments."
+      "modification": "Use ../data for the test dictionary path."
     },
     "src/query_modes.rs": {
       "upstream_path": "src/query_modes.rs",
-      "bytes": 40444,
-      "sha256": "d72125c94471e772d6a3699db53bb5ec2a89edd007c6a0d7b85eab472a332c17",
-      "upstream_sha256": "e3c4f3b0b05dd1688855a342fcaa35c21c89af57da4b0056d957a6d3a24135fd",
+      "bytes": 43119,
+      "sha256": "78fcf4364175abf0617c7441e39d7bf1c480769b46f9f8392408a4dd40b3fd7e",
+      "upstream_sha256": "adac3077776172dd82d32ad674694af90f30cd74345bf9f0504d8cd310a27db1",
       "modified": true,
-      "modification": "Test dictionary paths use ../data; project Rust formatting and lint adjustments."
+      "modification": "Use ../data for the test dictionary path."
     },
     "src/romanization.rs": {
       "upstream_path": "src/romanization.rs",

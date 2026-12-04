@@ -244,13 +244,63 @@ class RomanizationTests(ExtensionTestCase):
 
 
 class QueryTests(ExtensionTestCase):
+    def test_full_pinyin_recovers_when_the_longest_syllable_leaves_no_parse(self):
+        refund_rules = ["tui", "kuan", "gui", "ze"]
+        fixtures = [
+            ("退款规则", "tuikuanguize", refund_rules, True),
+            ("退款规则", "tui kuanguize", refund_rules, True),
+            ("退款规则", "tuikuan'guize", refund_rules, True),
+            ("退款规则", "tuìkuǎnguīze2", refund_rules, True),
+            ("退款规则", "tuìkuǎnguīzé2", [], False),
+            ("退款规则", "tui kuang'uize", [], False),
+            ("退款规则", "tuikuanguizeh", [], False),
+            ("退款流程", "tuikuanliucheng", ["tui", "kuan", "liu", "cheng"], True),
+            ("重庆银行", "chongqingyinhang", ["chong", "qing", "yin", "hang"], True),
+            ("西安", "xian", ["xian"], False),
+            ("西安", "xi'an", ["xi", "an"], True),
+        ]
+        for source, query, patterns, matches in fixtures:
+            with self.subTest(source=source, query=query):
+                self.assertEqual(
+                    self.db.execute(
+                        "SELECT pinyin_regex_phrase_patterns_mode(?, 'full'), "
+                        "pinyin_matches(pinyin_word_romanize(?), ?, 'full')",
+                        [query, source, query],
+                    ).fetchone(),
+                    (patterns, matches),
+                )
+
+    def test_full_pinyin_fallback_obeys_input_and_token_limits(self):
+        # Each xian could split as xi + an. The last four syllables require
+        # recovery even when the preceding syllables used the longest match.
+        query = ("xian" * 60 + "tuikuanguize").ljust(256, "\u2003")
+        tokens = ["xian"] * 60 + ["tui", "kuan", "gui", "ze"]
+        pinyin = " ".join(tokens)
+        for text, document, patterns in [
+            (query, pinyin, tokens),
+            (" " + query, pinyin, []),  # 257 input characters
+            ("a " + query.rstrip(), "a " + pinyin, []),  # 65 syllables
+        ]:
+            with self.subTest(input_length=len(text), document_tokens=len(document.split())):
+                self.assertEqual(
+                    self.db.execute(
+                        "SELECT pinyin_regex_phrase_patterns_mode(?, 'full'), "
+                        "pinyin_matches(?, ?, 'full')",
+                        [text, document, text],
+                    ).fetchone(),
+                    (patterns, bool(patterns)),
+                )
+
     def test_public_patterns_keep_compat_and_explicit_mode_contracts(self):
         fixtures = [
             ("xian", "compat", ["xian.*"]),
             ("xi'an", "compat", ["xi.*", "an.*"]),
             ("whh", "initials", ["w.*", "h.*", "h.*"]),
+            ("hangong2", "initials", ["h.*", "a.*", "n.*", "g.*", "o.*", "n.*", "g.*"]),
             ("xi'an", "full", ["xi", "an"]),
             ("xi a", "autocomplete", ["xi", "a.*"]),
+            ("tuikuanguize", "autocomplete", ["tui", "kuan", "gui", "ze.*"]),
+            ("tuikuanguize xi", "autocomplete", ["tui", "kuan", "gui", "ze", "xi.*"]),
             ("LǛ LÜÈ", "full", ["lv", "lve"]),
             ("LU:4LU:E0", "full", ["lv", "lve"]),
             ("ńg", "full", ["ng"]),
@@ -258,6 +308,8 @@ class QueryTests(ExtensionTestCase):
             ("wúh", "auto", ["wu", "h.*"]),
             ("ni3 whh", "auto", ["ni", "w.*", "h.*", "h.*"]),
             ("wúh whh", "auto", []),
+            ("tuikuanguize", "auto", ["tui", "kuan", "gui", "ze.*"]),
+            ("tuikuanguize2", "auto", ["tui", "kuan", "gui", "ze"]),
         ]
         for query, mode, expected in fixtures:
             with self.subTest(query=query, mode=mode):
@@ -360,6 +412,7 @@ class QueryTests(ExtensionTestCase):
         fixtures = [
             ("an lv", "an lv", "full", True),
             ("|an|ang| |lv|lu|", "an lv", "full", True),
+            ("|tui| |kuan|kuang| |gui| |ze|", "tuikuanguize", "full", True),
             ("|ang| |lv|", "an lv", "full", False),
             ("|xian| |lv|", "an lv", "full", False),
             ("|xi| other |an|", "xi an", "compat", False),
