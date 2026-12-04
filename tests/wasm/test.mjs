@@ -20,7 +20,8 @@ const root = join(here, '../..');
 const version = (await readFile(join(root, 'VERSION'), 'utf8')).trim();
 const dist = dirname(createRequire(import.meta.url).resolve(packages[engine]));
 const extension = 'duck_pinyin.duckdb_extension.wasm';
-const artifact = join(root, 'build', platform, 'extension/duck_pinyin', extension);
+const artifact = process.env.DUCK_PINYIN_WASM_EXTENSION ||
+  join(root, 'build', platform, 'extension/duck_pinyin', extension);
 const extensionBytes = await readFile(artifact);
 assert.ok(WebAssembly.validate(extensionBytes));
 
@@ -87,7 +88,7 @@ try {
   assert.deepEqual(await query('SELECT version() AS engine'), [{ engine: `v${engine}` }]);
   await query('INSTALL duck_pinyin');
   await query('LOAD duck_pinyin');
-  assert.ok(fetched, 'DuckDB must load the artifact produced by the Community make target');
+  assert.ok(fetched, 'DuckDB must load the module served by the test repository');
   assert.deepEqual(await query(`SELECT extension_version, loaded FROM duckdb_extensions()
                                  WHERE extension_name='duck_pinyin' AND loaded`),
                    [{ extension_version: version, loaded: true }]);
@@ -114,6 +115,8 @@ try {
     pinyin_word_romanize(NULL) AS missing`),
     [{ chars: 'zhong qing yin xing', words: 'chong qing yin hang', music: 'yin yue',
        full: true, initials: true, miss: false, batch: true, missing: null }]);
+  assert.deepEqual(await query(`SELECT pinyin_matches(
+    pinyin_word_romanize('退款规则'), 'tuikuanguize', 'full') AS matched`), [{ matched: true }]);
   await assert.rejects(query("SELECT pinyin_word_romanize_tokens(['重庆',NULL])"), /NULL list elements/i);
   assert.deepEqual(await query("SELECT pinyin_word_romanize('银行') AS value"), [{ value: 'yin hang' }]);
   console.log(`DuckDB v${engine} ${platform}: duck_pinyin ${version}, 22 catalog examples and vector queries passed`);

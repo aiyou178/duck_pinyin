@@ -15,17 +15,19 @@ LOAD duck_pinyin;
 SELECT extension_version FROM duckdb_extensions() WHERE extension_name = 'duck_pinyin';
 ```
 
-**0.1.1** 已在 DuckDB **2.0.0 和 2.0.1** 上验证，覆盖 Linux、macOS 和 Windows，各提供 x86-64 和 ARM64 原生包。上面的查询会显示当前平台从社区仓库取得的扩展版本。[社区兼容矩阵](https://duckdb.org/community_extensions/extensions/duck_pinyin)
+**0.1.2** 支持 DuckDB **2.0.0 和 2.0.1**，覆盖 Linux、macOS 和 Windows，各提供 x86-64 和 ARM64 原生包。上面的查询会显示当前平台从社区仓库取得的扩展版本。[社区兼容矩阵](https://duckdb.org/community_extensions/extensions/duck_pinyin)
 
 在 macOS 应用中内置 DuckDB 2.0.1 时，可以把 `duck_pinyin` 静态链接进引擎供离线使用。[静态 SDK 构建与接入](docs/macos-static-sdk.md)
 
-要使用指定的 GitHub 发布版本，下载对应平台的 ZIP，用配套的 `.sha256` 文件校验后解压。Linux 包在 Ubuntu 24.04 上构建。用 `duckdb -unsigned` 启动命令行，再通过绝对路径加载文件。[0.1.1 下载](https://github.com/aiyou178/duck_pinyin/releases/tag/v0.1.1)
+要使用指定的 GitHub 发布版本，下载对应平台的原生 ZIP，用配套的 `.sha256` 文件校验后解压。Linux 包在 Ubuntu 24.04 上构建。用 `duckdb -unsigned` 启动命令行，再通过绝对路径加载文件。[0.1.2 下载](https://github.com/aiyou178/duck_pinyin/releases/tag/v0.1.2)
 
 ```sql
 LOAD '/absolute/path/to/duck_pinyin.duckdb_extension';
 ```
 
 ### DuckDB-Wasm
+
+下载与 DuckDB-Wasm 引擎版本和 bundle 对应的 ZIP，用 `.sha256` 校验后，把解压出的 `repository/` 目录放在应用同源地址下。打开 DuckDB-Wasm 时，将 `extensionRepository` 设为该目录的 URL，开启 `allowUnsignedExtensions: true`，然后执行 `INSTALL duck_pinyin;` 和 `LOAD duck_pinyin;`。`wasm_threads` 需要启用跨源隔离的页面。[Wasm 下载](https://github.com/aiyou178/duck_pinyin/releases/tag/v0.1.2)
 
 DuckDB 2.0.0 和 2.0.1 的浏览器版可使用 `wasm_eh` 单线程扩展或 `wasm_threads` 共享内存扩展。两个模块复用相同的 Rust 算法、词典以及带说明和示例的 SQL 函数。启用 Emscripten 6.0.9 后运行：
 
@@ -73,7 +75,7 @@ SELECT pinyin_matches('chong qing shang ye yin hang', 'chongqingyinhang', 'full'
 
 ### 在 SQL 中查阅函数
 
-[社区 PR #3859](https://github.com/duckdb/community-extensions/pull/3859) 提交的构建为每个重载注册了英文说明和可执行的 SQL 示例。加载扩展后，下面的查询会列出 `pinyin_matches` 的四种调用方式。GitHub 已发布的 v0.1.1 通用包使用稳定 V1 C API，早于这次目录更新。
+Community 目录版、Wasm 模块和 macOS 静态 SDK 为每个重载注册了英文说明和可执行的 SQL 示例。加载其中一种构建后，下面的查询会列出 `pinyin_matches` 的四种调用方式。原生通用包使用稳定 V1 C API。
 
 ```sql
 SELECT parameters, description, comment, examples[1] AS example

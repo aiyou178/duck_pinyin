@@ -2,7 +2,7 @@
 
 The Rust extension code is MIT licensed; see [LICENSE](LICENSE). It includes
 code adapted from [aiyou178/pg_pinyin](https://github.com/aiyou178/pg_pinyin)
-at commit `21e2e0c6cc540302e54e3e24c86f9fb0ff833442` (Copyright 2026 Liang Zhanzhao).
+at commit `c1444584e41eabec32d86d8b5c9a09dbad9cf1b8` (Copyright 2026 Liang Zhanzhao).
 
 The generated runtime dictionaries and all accompanying data license notices
 are copied byte for byte from that revision into `data/`. Their exact source

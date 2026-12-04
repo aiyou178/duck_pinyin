@@ -128,7 +128,7 @@ def build(arch):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--arch", choices=ARCHES, action="append", help="repeatable; default: both")
-    parser.add_argument("--verify", action="store_true", help="link and run each packaged SDK and dynamic controls")
+    parser.add_argument("--verify", action="store_true", help="link and run each packaged SDK and the matching catalog build")
     args = parser.parse_args()
     if platform.system() != "Darwin":
         parser.error("the macOS SDK build requires Xcode Command Line Tools on macOS")
