@@ -17,6 +17,8 @@ SELECT extension_version FROM duckdb_extensions() WHERE extension_name = 'duck_p
 
 **Version 0.1.1** has been tested on DuckDB **2.0.0 and 2.0.1** on Linux, macOS and Windows, each on x86-64 and ARM64. The query above shows which version the community repository serves for your platform. [Community compatibility matrix](https://duckdb.org/community_extensions/extensions/duck_pinyin)
 
+Applications embedding DuckDB 2.0.1 on macOS can link `duck_pinyin` into their engine for offline use. [Build and consume the static SDK](docs/macos-static-sdk.md)
+
 To load a specific GitHub release, download the ZIP for your platform, verify it against the accompanying `.sha256` and extract it. The Linux ZIPs are built on Ubuntu 24.04. Start the CLI with `duckdb -unsigned` and load the file by its absolute path. [0.1.1 downloads](https://github.com/aiyou178/duck_pinyin/releases/tag/v0.1.1)
 
 ```sql

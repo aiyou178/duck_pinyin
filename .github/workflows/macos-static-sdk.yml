@@ -1,0 +1,46 @@
+name: macOS static SDK
+on:
+  pull_request:
+    paths:
+      - 'native/**'
+      - 'src/**'
+      - 'data/**'
+      - 'scripts/build_static_sdk.py'
+      - 'scripts/build_catalog.py'
+      - 'scripts/build_extension.py'
+      - 'scripts/community_build.py'
+      - 'tests/static_sdk/**'
+      - 'Cargo.*'
+      - 'rust-toolchain.toml'
+      - 'VERSION'
+      - '.github/workflows/macos-static-sdk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  sdk:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: macos-15, arch: arm64, rust: aarch64-apple-darwin}
+          - {runner: macos-15-intel, arch: x86_64, rust: x86_64-apple-darwin}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.96.0'
+          targets: ${{ matrix.rust }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python scripts/build_static_sdk.py --arch "${{ matrix.arch }}" --verify
+      - uses: actions/upload-artifact@v7
+        with:
+          name: duck-pinyin-static-duckdb-2.0.1-${{ matrix.arch }}
+          path: dist/macos-static/*
+          if-no-files-found: error
+          compression-level: 0

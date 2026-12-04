@@ -17,6 +17,8 @@ SELECT extension_version FROM duckdb_extensions() WHERE extension_name = 'duck_p
 
 **0.1.1** 已在 DuckDB **2.0.0 和 2.0.1** 上验证，覆盖 Linux、macOS 和 Windows，各提供 x86-64 和 ARM64 原生包。上面的查询会显示当前平台从社区仓库取得的扩展版本。[社区兼容矩阵](https://duckdb.org/community_extensions/extensions/duck_pinyin)
 
+在 macOS 应用中内置 DuckDB 2.0.1 时，可以把 `duck_pinyin` 静态链接进引擎供离线使用。[静态 SDK 构建与接入](docs/macos-static-sdk.md)
+
 要使用指定的 GitHub 发布版本，下载对应平台的 ZIP，用配套的 `.sha256` 文件校验后解压。Linux 包在 Ubuntu 24.04 上构建。用 `duckdb -unsigned` 启动命令行，再通过绝对路径加载文件。[0.1.1 下载](https://github.com/aiyou178/duck_pinyin/releases/tag/v0.1.1)
 
 ```sql
