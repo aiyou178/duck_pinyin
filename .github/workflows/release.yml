@@ -1,4 +1,4 @@
-name: Publish native release
+name: Publish release
 on:
   push:
     tags: ['v*']
@@ -14,8 +14,14 @@ jobs:
   native:
     uses: ./.github/workflows/native.yml
 
+  wasm:
+    uses: ./.github/workflows/wasm.yml
+
+  sdk:
+    uses: ./.github/workflows/macos-static-sdk.yml
+
   release:
-    needs: native
+    needs: [native, wasm, sdk]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -26,7 +32,14 @@ jobs:
           pattern: duck-pinyin-*
           path: dist
           merge-multiple: true
-      - name: Publish native archives and checksums
+      - name: Verify release tag and all archives
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
+          python3 scripts/verify_release.py dist
+      - name: Publish archives and checksums
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.sha256 --verify-tag --title "duck_pinyin $GITHUB_REF_NAME" --notes-file "docs/releases/${GITHUB_REF_NAME#v}.md"
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.tar.gz dist/*.sha256 \
+            --verify-tag --title "duck_pinyin $GITHUB_REF_NAME" \
+            --notes-file "docs/releases/${GITHUB_REF_NAME#v}.md"

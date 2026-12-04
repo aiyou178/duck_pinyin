@@ -37,7 +37,6 @@ jobs:
         with:
           prefix-key: native-v1
       - name: Check imported data and run Rust checks
-        if: github.event_name == 'pull_request'
         shell: bash
         run: |
           python scripts/verify_imports.py
@@ -47,10 +46,8 @@ jobs:
       - run: python scripts/community_build.py configure --community --python python
       - run: python scripts/community_build.py build --profile release --portable --python python
       - name: Test the portable extension on DuckDB 2.0.1
-        if: github.event_name == 'pull_request'
         run: python scripts/community_build.py test --profile release --fts --python python
       - name: Load the same binary on DuckDB 2.0.0
-        if: github.event_name == 'pull_request'
         env:
           DUCK_PINYIN_EXTENSION: build/release/extension/duck_pinyin/duck_pinyin.duckdb_extension
           DUCK_PINYIN_TEST_FTS: '1'
@@ -58,10 +55,8 @@ jobs:
           python -m pip install --only-binary=:all: duckdb==2.0.0
           python -m unittest discover -s tests -v
       - name: Install and exercise the SQL catalog on DuckDB 2.0.0
-        if: github.event_name == 'pull_request'
         run: python scripts/build_catalog.py --engine 2.0.0 --test
       - name: Install and exercise the SQL catalog on DuckDB 2.0.1
-        if: github.event_name == 'pull_request'
         run: |
           python -m pip install --only-binary=:all: duckdb==2.0.1
           python scripts/build_catalog.py --engine 2.0.1 --test

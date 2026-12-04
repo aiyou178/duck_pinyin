@@ -1,5 +1,6 @@
 name: macOS static SDK
 on:
+  workflow_call:
   pull_request:
     paths:
       - 'native/**'

@@ -15,17 +15,19 @@ LOAD duck_pinyin;
 SELECT extension_version FROM duckdb_extensions() WHERE extension_name = 'duck_pinyin';
 ```
 
-**Version 0.1.1** has been tested on DuckDB **2.0.0 and 2.0.1** on Linux, macOS and Windows, each on x86-64 and ARM64. The query above shows which version the community repository serves for your platform. [Community compatibility matrix](https://duckdb.org/community_extensions/extensions/duck_pinyin)
+**Version 0.1.2** supports DuckDB **2.0.0 and 2.0.1** on Linux, macOS and Windows, each on x86-64 and ARM64. The query above shows which version the community repository serves for your platform. [Community compatibility matrix](https://duckdb.org/community_extensions/extensions/duck_pinyin)
 
 Applications embedding DuckDB 2.0.1 on macOS can link `duck_pinyin` into their engine for offline use. [Build and consume the static SDK](docs/macos-static-sdk.md)
 
-To load a specific GitHub release, download the ZIP for your platform, verify it against the accompanying `.sha256` and extract it. The Linux ZIPs are built on Ubuntu 24.04. Start the CLI with `duckdb -unsigned` and load the file by its absolute path. [0.1.1 downloads](https://github.com/aiyou178/duck_pinyin/releases/tag/v0.1.1)
+To load a specific GitHub release, download the native ZIP for your platform, verify it against the accompanying `.sha256` and extract it. The Linux ZIPs are built on Ubuntu 24.04. Start the CLI with `duckdb -unsigned` and load the file by its absolute path. [0.1.2 downloads](https://github.com/aiyou178/duck_pinyin/releases/tag/v0.1.2)
 
 ```sql
 LOAD '/absolute/path/to/duck_pinyin.duckdb_extension';
 ```
 
 ### DuckDB-Wasm
+
+Download the Wasm ZIP that matches your DuckDB-Wasm engine and bundle. After checking its `.sha256`, serve the extracted `repository/` directory from your application's origin. Open DuckDB-Wasm with `extensionRepository` pointing to that directory's URL and `allowUnsignedExtensions: true`, then run `INSTALL duck_pinyin;` and `LOAD duck_pinyin;`. The `wasm_threads` bundle requires a cross-origin isolated page. [Wasm archives](https://github.com/aiyou178/duck_pinyin/releases/tag/v0.1.2)
 
 The `wasm_eh` and `wasm_threads` targets build browser extensions for DuckDB 2.0.0 and 2.0.1 from the same Rust kernels, dictionaries and documented SQL catalog. Activate Emscripten 6.0.9 and run:
 
@@ -73,7 +75,7 @@ SELECT pinyin_matches('chong qing shang ye yin hang', 'chongqingyinhang', 'full'
 
 ### Look up a function in SQL
 
-The community build proposed in [PR #3859](https://github.com/duckdb/community-extensions/pull/3859) registers English help and a runnable SQL example for every overload. After loading it, this query shows the four ways to call `pinyin_matches`. The portable GitHub v0.1.1 archives use the stable V1 C API and predate this catalog help.
+The Community catalog build, Wasm modules and macOS static SDK register English help and a runnable SQL example for every overload. After loading one of these builds, this query shows the four ways to call `pinyin_matches`. The portable native archives use the stable V1 C API.
 
 ```sql
 SELECT parameters, description, comment, examples[1] AS example
