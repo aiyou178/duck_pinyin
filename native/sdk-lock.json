@@ -12,6 +12,9 @@
     }
   },
   "2.0.1": {
+    "source_commit": "8d78114e90a53823803660bf821f6073ac87da8c",
+    "source_url": "https://files.pythonhosted.org/packages/49/d8/ebb8ff07c617d1a8c25e7f7718a6955d2d5f7e539ec5219be1da478c0a42/duckdb-2.0.1.tar.gz",
+    "source_sha256": "5b3f493140e35b75298ee0fc606d98e3065e8601e64fe81b09326de7a6fd68e0",
     "headers_crate": "1.20001.0",
     "headers_sha256": "d1c27e11ec482b43f1e55c782835ec441b3f188a065bfa0d8962b1ba678711ed",
     "static_libraries": {

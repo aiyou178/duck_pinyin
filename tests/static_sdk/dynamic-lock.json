@@ -1,0 +1,10 @@
+{
+  "osx_arm64": {
+    "community": "08c80332ab6c8233be13781349b5f08256afee8fb3d0ce6eddc4e107878b4516",
+    "portable": "3a75f89e133cd1e9fcb40122a27ee8d8a7431a82c20454208e520b4e91b8f13f"
+  },
+  "osx_amd64": {
+    "community": "015c54d2203a14183ab07999e89a9e52b2d3cd102cd574eb47d895e00a10c325",
+    "portable": "16b77dd56674e74a710078781e65cbae560b45b262ec96a544a06550634c8a0d"
+  }
+}
