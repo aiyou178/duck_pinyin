@@ -1,5 +1,7 @@
 //! Chinese romanization and phrase matching for DuckDB.
 
+pub mod english;
+mod frozen_dict;
 pub mod query_modes;
 pub mod regex_phrase;
 mod romanization;

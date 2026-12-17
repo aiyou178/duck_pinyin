@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/aiyou178/pg_pinyin",
-  "revision": "c1444584e41eabec32d86d8b5c9a09dbad9cf1b8",
+  "revision": "1ade69411633f7fafca8c7fe98afe56d9982aefb",
   "files": {
     "data/pinyin_mapping.csv": {
       "upstream_path": "sql/data/pinyin_mapping.csv",
@@ -16,20 +16,20 @@
     },
     "data/pinyin_words.csv": {
       "upstream_path": "sql/data/pinyin_words.csv",
-      "bytes": 4255057,
-      "sha256": "b8fc4f84b0480c7ee46ce9a8367db49a13b849568d949822ef4fd6777d3810d7",
+      "bytes": 4256141,
+      "sha256": "dde25489bcfe9d975402b6fb0d8b6a507d22e098e02e373552373fa3de080c9e",
       "modified": false
     },
     "data/manifest.json": {
       "upstream_path": "sql/data/manifest.json",
-      "bytes": 8756,
-      "sha256": "58dfd26e1a6faf38f005ef4298c9f826cfe1f6f156d945775182cd1b8939ad69",
+      "bytes": 9213,
+      "sha256": "f3e3dfbbf66c4e473cc941796689476866e71a537d59f09352b341a86be0199b",
       "modified": false
     },
     "data/NOTICE.md": {
       "upstream_path": "sql/data/NOTICE.md",
-      "bytes": 3098,
-      "sha256": "79c656b942e3f9b1d103d67abf3f6dbf0aaac0cd01fad3b9ad110ec50f31efb8",
+      "bytes": 3291,
+      "sha256": "e1007ea302ac9cd232f53e16f45618868d29accc085a3b9f008a9b8da6f5089f",
       "modified": false
     },
     "data/CC-BY-SA-3.0.txt": {
@@ -52,9 +52,9 @@
     },
     "data/sources.lock.json": {
       "upstream_path": "scripts/data/sources.lock.json",
-      "bytes": 6076,
-      "sha256": "32832065d58484a7f223a3d3a879f99ce4bd3761e90902b16587113494693837",
-      "upstream_sha256": "32832065d58484a7f223a3d3a879f99ce4bd3761e90902b16587113494693837",
+      "bytes": 6533,
+      "sha256": "7a0f0ad60fa8c3f348336482e22299ffa773ea551d9ca9fc9f136b3ed287de09",
+      "upstream_sha256": "7a0f0ad60fa8c3f348336482e22299ffa773ea551d9ca9fc9f136b3ed287de09",
       "modified": false
     },
     "LICENSE": {
@@ -80,18 +80,35 @@
       "modified": true,
       "modification": "Use ../data for the test dictionary path."
     },
+    "src/english.rs": {
+      "upstream_path": "src/english.rs",
+      "bytes": 27396,
+      "sha256": "fae91ba608250f83a8be24bf6dc0e0e83cad97749dff4e11424665c75dbc0292",
+      "upstream_sha256": "525c69072b7d8efb325674219fba9b78dbd55a431b9387dc1d8cdd86060bb4ad",
+      "modified": true,
+      "modification": "Add reusable scratch buffers and zero-allocation _into helpers for DuckDB chunk evaluation."
+    },
+    "src/frozen_dict.rs": {
+      "upstream_path": "src/frozen_dict.rs",
+      "bytes": 33009,
+      "sha256": "ed7cbc8b0a032ddb5c74e79e93cf1b00dc6e2b40de55ae2365144aa0015b8aa9",
+      "upstream_sha256": "850da7cfe7f118b83e9dc016c96c071523caf599455255fd0491b8a1079efa09",
+      "modified": true,
+      "modification": "Adapt the compile-time frozen char and word bundle for DuckDB without PostgreSQL table/SPI helpers or synthetic space rows."
+    },
     "src/romanization.rs": {
       "upstream_path": "src/romanization.rs",
-      "bytes": 23066,
-      "sha256": "bf9f9c9f5dc03fa8943ddadcc5931756db7caccb054a90e2fd2ae9f1a3b78c71",
+      "bytes": 52576,
+      "sha256": "1501875c07a1e307c480bfd845cb0c03d856014477530c67dc3fb561d156c7ab",
+      "upstream_sha256": "2f2bc09bdd97d7dce4ed513d314a378e3b9f31d3135eb65dce125070857732d2",
       "modified": true,
-      "upstream_sha256": "41d718c3457b6207e745a064d315911885455da3a6a2caa06484770ceaaa44c6",
-      "modification": "Adapt pre-segmented tokens and ASCII MAP overrides to DuckDB contracts, omit the unused SQL seeding helper, and adjust test data paths."
+      "modification": "Adapt pre-segmented tokens, reusable scratch buffers, and ASCII/Latin MAP overrides to DuckDB contracts, omit PostgreSQL SPI helpers, and adjust test data paths."
     }
   },
   "adaptations": [
-    "src/romanize.rs initializes embedded pg_pinyin dictionaries and applies per-call DuckDB MAP overlays.",
-    "src/search.rs consumes the upstream patterns to match DuckDB token streams with a total skipped-token budget."
+    "build.rs and src/frozen_dict.rs compile the embedded pg_pinyin dictionaries into a deterministic zero-copy frozen bundle.",
+    "src/romanize.rs decodes the frozen bundle once and applies per-call DuckDB MAP overlays.",
+    "src/search.rs consumes the upstream patterns to match DuckDB token streams with a total skipped-token budget and builds positional-initials phrase regexes."
   ],
   "not_vendored": [
     "sql/data/reports (generation/audit reports)",

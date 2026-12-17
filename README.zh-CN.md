@@ -48,6 +48,9 @@ SELECT pinyin_word_romanize('重庆银行');                         -- chong qi
 SELECT pinyin_word_romanize_batch(['重庆', NULL, '音乐']);       -- ['chong qing', NULL, 'yin yue']
 SELECT pinyin_word_romanize_tokens(['重庆', '银行', 'ABC']);     -- chong qing yin hang abc
 SELECT pinyin_char_romanize('单', MAP {'单': 'shan'});           -- shan
+SELECT pinyin_word_romanize_english('上海 Café 的 running databases 指南'); -- shang hai cafe de run databas zhi nan
+SELECT pinyin_initials('中国银行北京分行');                      -- z g y h b j f h
+SELECT pinyin_word_romanize_filtered('中国银行的信用卡业务');    -- zhong guo yin hang xin yong ka ye wu
 ```
 
 将转换后的拼音列传给 `pinyin_matches`。匹配可以从列里任意音节开始，并保持查询音节的顺序。
@@ -67,6 +70,9 @@ SELECT pinyin_matches('chong qing shang ye yin hang', 'chongqingyinhang', 'full'
 
 - `pinyin_word_romanize_tokens` 接受一篇文档的分词结果。`pinyin_word_romanize_batch` 接受多篇独立文档，保留顺序和 NULL 元素。SQL 参数为 NULL 时返回 NULL。分词列表的元素和词典值必须非 NULL。
 - 用 `pinyin_char_romanize(text, chars)` 或 `pinyin_word_romanize(text, chars, words)` 为本次调用指定读音。字典和词典的类型均为 `MAP(VARCHAR, VARCHAR)`。词组长度相同时优先采用自定义读音。读音变更后应重新计算已存储的拼音列。
+- `pinyin_english_stem(word)` 和 `pinyin_english_normalize(text [, stem])` 会折叠拉丁变音符、连字、全角字母数字并去除英文所有格，默认启用 Snowball Porter2 词干提取。`pinyin_word_romanize_english(text [, stem [, chars, words]])` 和 `pinyin_word_romanize_english_batch(documents [, stem])` 将中文按词转写与英文规范化结合在一起。
+- `pinyin_initials(text [, chars, words])` 和 `pinyin_initials_batch(documents)` 输出按词消歧后以空格分隔的单字符位置首字母。`pinyin_initials_query_tokens(query)` 把 ASCII、全角或汉字查询拆分为有序单字符列表，`pinyin_initials_phrase(query [, slope])` 生成 `slope = 0` 的连续首字母 DuckDB RE2 正则表达式。
+- `pinyin_word_romanize_filtered(text [, chars, words])` 和 `pinyin_word_romanize_filtered_batch(documents)` 为可选保守过滤模式，在超过 4 个词项的文本中跳过独立结构助词（如「的」「了」），同时保留短文本、多字词和首位置词项。
 - `pinyin_matches(pinyin, query [, mode [, slope [, generated_pinyin]]])` 默认采用 `compat`，按音节前缀匹配。`full` 匹配完整音节，`initials` 匹配首字母，`autocomplete` 只对最后一个音节做前缀匹配，`auto` 处理混合输入。解析完整音节时优先采用最长音节，连写部分遇到无法解析的后缀时再尝试较短音节，例如将 `tuikuanguize` 切分为 `tui kuan gui ze`。空格和撇号显式划分音节，因此 `xi'an` 是两个音节，`xian` 是一个音节。
 - `slope` 表示整段匹配最多可跳过的音节总数，默认值为 0。查询上限为 256 个 Unicode 字符、64 个解析后的音节。空查询或非法输入均无匹配结果。未知模式或负 `slope` 会引发 SQL 错误。
 - `pinyin_regex_phrase_patterns` 和 `pinyin_regex_phrase_patterns_mode` 返回各音节的模式。`pinyin_regex_phrase`、`pinyin_regex_phrase_mode` 和全拼模式的 `pinyin_phrase` 生成 DuckDB RE2 表达式，用于匹配连续音节。匹配旧式竖线编码的读音字段时，将 `generated_pinyin` 设为 true。[SQL 示例](sql/basic.sql)

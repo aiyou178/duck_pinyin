@@ -2,7 +2,7 @@
 
 The Rust extension code is MIT licensed; see [LICENSE](LICENSE). It includes
 code adapted from [aiyou178/pg_pinyin](https://github.com/aiyou178/pg_pinyin)
-at commit `c1444584e41eabec32d86d8b5c9a09dbad9cf1b8` (Copyright 2026 Liang Zhanzhao).
+at commit `1ade69411633f7fafca8c7fe98afe56d9982aefb` (Copyright 2026 Liang Zhanzhao).
 
 The generated runtime dictionaries and all accompanying data license notices
 are copied byte for byte from that revision into `data/`. Their exact source
@@ -22,13 +22,18 @@ changes have been made to the dictionary data.
 
 The portable parsers in `src/regex_phrase.rs` and `src/query_modes.rs` use
 the upstream algorithms with local test dictionary paths. `src/romanization.rs`
-uses the compact character dictionary and longest-phrase trie from the same
-revision. This port preserves DuckDB's explicit MAP overrides and segmented
-token boundaries. `src/romanize.rs` initializes the embedded dictionaries and
-adapts the scalar, token, and document-batch APIs. The search
-module preserves upstream token query parsing and adds bounded token-stream
-matching. Positive phrase slope is supported by dynamic programming in
-`pinyin_matches`; exported phrase regular expressions support slope zero only.
+uses the compact character dictionary, longest-phrase trie, English stemming,
+positional initials, and conservative particle filtering from the same revision.
+`src/english.rs` adapts the Latin diacritic/fullwidth folder and Snowball Porter2
+stemmer with reusable scratch buffers. `src/frozen_dict.rs` and `build.rs` compile
+the embedded character and phrase CSVs into a zero-copy frozen binary bundle at
+build time. This port preserves DuckDB's explicit MAP overrides and segmented
+token boundaries. `src/romanize.rs` decodes the embedded frozen bundle and adapts
+the scalar, token, and document-batch APIs. The search module preserves upstream
+token query parsing, adds positional-initials phrase regexes, and evaluates
+bounded token-stream matching. Positive phrase slope is supported by dynamic
+programming in `pinyin_matches`, while exported phrase regular expressions
+support slope zero only.
 
 This port does not bundle pg_search, PostgreSQL table/index APIs, or mutable
 PostgreSQL dictionary-cache invalidation functions. Data-generation reports,
