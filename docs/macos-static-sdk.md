@@ -6,10 +6,10 @@ Each SDK contains one architecture of `duck_pinyin` targeting macOS 11.0. The re
 
 Choose `arm64` for Apple Silicon or `x86_64` for Intel. Verify the SHA-256 supplied with the delivery and extract the corresponding archive into a separate directory per architecture.
 
-The main release includes both SDK archives and their `.sha256` files. [Download the v0.1.2 SDK](https://github.com/aiyou178/duck_pinyin/releases/tag/v0.1.2) · [Archived v0.1.1 SDK r1](https://github.com/aiyou178/duck_pinyin/releases/tag/sdk-macos-0.1.1-duckdb-2.0.1-r1)
+The main release includes both SDK archives and their `.sha256` files. [Download the v0.1.3 SDK](https://github.com/aiyou178/duck_pinyin/releases/tag/v0.1.3) · [Archived v0.1.1 SDK r1](https://github.com/aiyou178/duck_pinyin/releases/tag/sdk-macos-0.1.1-duckdb-2.0.1-r1)
 
 ```text
-duck_pinyin-0.1.2-duckdb-2.0.1-macos-<arch>.tar.gz
+duck_pinyin-0.1.3-duckdb-2.0.1-macos-<arch>.tar.gz
   DuckPinyinStatic.cmake
   libduck_pinyin_extension.a
   manifest.json
@@ -32,7 +32,7 @@ For a non-CMake linker, include `duck_pinyin` in DuckDB's generated static exten
 ```sql
 SELECT installed, loaded, install_mode, extension_version
 FROM duckdb_extensions() WHERE extension_name = 'duck_pinyin';
--- true, true, STATICALLY_LINKED, 0.1.2
+-- true, true, STATICALLY_LINKED, 0.1.3
 ```
 
 ## Rebuild and verify
