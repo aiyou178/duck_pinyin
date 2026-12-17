@@ -242,6 +242,210 @@ class RomanizationTests(ExtensionTestCase):
         finally:
             self.db.execute("DROP TABLE IF EXISTS pinyin_parallel_input")
 
+    def test_curated_polyphones_english_initials_and_filtered_modes(self):
+        curated = [
+            ("广东省东莞市莞城街道", "guang dong sheng dong guan shi guan cheng jie dao", "dongguan guancheng"),
+            ("山西运城解州关帝庙", "shan xi yun cheng xie zhou guan di miao", "yuncheng xiezhou"),
+            ("山东省德州市乐陵市", "shan dong sheng de zhou shi la ling shi", "dezhou laling"),
+            ("南京市六合区湿地公园", "nan jing shi lu he qu shi di gong yuan", "nanjing luhe"),
+            ("安徽省六安市茶博园", "an hui sheng lu an shi cha bo yuan", "anhui lu'an"),
+            ("广州市番禺区长隆度假区", "guang zhou shi pan yu qu chang long du jia qu", "guangzhou panyu"),
+            ("浙江省乐清市雁荡山", "zhe jiang sheng yue qing shi yan dang shan", "zhejiang yueqing"),
+            ("福建省福州市长乐区机场", "fu jian sheng fu zhou shi chang le qu ji chang", "fuzhou changle"),
+            ("山东省聊城市茌平区", "shan dong sheng liao cheng shi chi ping qu", "liaocheng chiping"),
+            ("山西省临汾市洪洞县大槐树", "shan xi sheng lin fen shi hong tong xian da huai shu", "linfen hongtong"),
+            ("安徽省蚌埠市龙子湖", "an hui sheng beng bu shi long zi hu", "anhui bengbu"),
+            ("单田芳经典评书选集", "shan tian fang jing dian ping shu xuan ji", "shantianfang"),
+            ("查良镛金庸武侠全集", "zha liang yong jin yong wu xia quan ji", "zhaliangyong"),
+            ("任正非内部管理讲话", "ren zheng fei nei bu guan li jiang hua", "renzhengfei"),
+            ("明代画家仇英人物图", "ming dai hua jia qiu ying ren wu tu", "qiuying"),
+            ("明代才子解缙诗文集", "ming dai cai zi xie jin shi wen ji", "xiejin"),
+            ("清代学者纪晓岚阅微草堂", "qing dai xue zhe ji xiao lan yue wei cao tang", "jixiaolan"),
+            ("歌手朴树巡回演唱会", "ge shou pu shu xun hui yan chang hui", "pushu"),
+            ("京剧大师盖叫天舞台艺术", "jing ju da shi ge jiao tian wu tai yi shu", "gejiaotian"),
+            ("应用商店月度下载量统计", "ying yong shang dian yue du xia zai liang tong ji", "xiazailiang"),
+            ("网关集群负载均衡策略", "wang guan ji qun fu zai jun heng ce lve", "fuzai junheng"),
+            ("异步任务回调通知机制", "yi bu ren wu hui diao tong zhi ji zhi", "huidiao tongzhi"),
+            ("PostgreSQL行锁与表锁分析", "postgresql hang suo yu biao suo fen xi", "hangsuo biaosuo"),
+            ("倒排索引分词器参数调优", "dao pai suo yin fen ci qi can shu tiao you", "fenciqi tiaoyou"),
+            ("只读事务并行扫描与向量检索", "zhi du shi wu bing xing sao miao yu xiang liang jian suo", "zhidu shiwu"),
+            ("数据文件校验和与主键冲突", "shu ju wen jian jiao yan he yu zhu jian chong tu", "jiaoyanhe"),
+        ]
+        for source, expected, query in curated:
+            with self.subTest(source=source):
+                reading, matched = self.db.execute(
+                    "SELECT pinyin_word_romanize(?), pinyin_matches(pinyin_word_romanize(?), ?, 'full', 2)",
+                    [source, source, query],
+                ).fetchone()
+                self.assertEqual(reading, expected)
+                self.assertTrue(matched)
+                for term in query.split():
+                    self.assertTrue(
+                        self.scalar(
+                            "SELECT pinyin_matches(?, ?, 'full')",
+                            [reading, term],
+                        )
+                    )
+
+        # English stemming, normalization, diacritics, NFD, fullwidth, Turkish I, possessives.
+        self.assertEqual(self.scalar("SELECT pinyin_english_stem('Running')"), "run")
+        self.assertEqual(self.scalar("SELECT pinyin_english_stem('Databases')"), "databas")
+        self.assertEqual(self.scalar("SELECT pinyin_english_stem('User''s')"), "user")
+        self.assertEqual(
+            self.scalar("SELECT pinyin_english_normalize('PostgreSQL’s Café naïve résumé ＡＢＣ123 running!')"),
+            "postgresql cafe naiv resum abc123 run",
+        )
+        self.assertEqual(
+            self.scalar("SELECT pinyin_english_normalize('PostgreSQL’s Café naïve résumé ＡＢＣ123 running!', false)"),
+            "postgresql cafe naive resume abc123 running",
+        )
+        self.assertEqual(
+            self.scalar(
+                "SELECT pinyin_english_normalize(?, true)",
+                ["Cafe\u0301's re\u0301sume\u0301s İstanbul ıstanbul"],
+            ),
+            "cafe resum istanbul istanbul",
+        )
+        self.assertEqual(
+            self.scalar("SELECT pinyin_word_romanize_english('上海 Café 的 running databases 指南')"),
+            "shang hai cafe de run databas zhi nan",
+        )
+        self.assertEqual(
+            self.scalar("SELECT pinyin_word_romanize_english('上海 Café 的 running databases 指南', false)"),
+            "shang hai cafe de running databases zhi nan",
+        )
+        self.assertEqual(
+            self.scalar(
+                "SELECT pinyin_word_romanize_english(?, true)",
+                ["上海 Cafe\u0301's re\u0301sume\u0301s"],
+            ),
+            "shang hai cafe resum",
+        )
+        self.assertEqual(
+            self.scalar(
+                "SELECT pinyin_word_romanize_english('重庆 Café running', true, "
+                "MAP {}::MAP(VARCHAR,VARCHAR), MAP {'重庆': 'zhong qing'})"
+            ),
+            "zhong qing cafe run",
+        )
+        self.assertEqual(
+            self.scalar(
+                "SELECT pinyin_word_romanize_english_batch(['PostgreSQL''s running', NULL, '重庆 Café'])"
+            ),
+            ["postgresql run", None, "chong qing cafe"],
+        )
+        self.assertEqual(
+            self.scalar(
+                "SELECT pinyin_word_romanize_english_batch(['PostgreSQL''s running', NULL, '重庆 Café'], false)"
+            ),
+            ["postgresql running", None, "chong qing cafe"],
+        )
+
+        # Positional initials, batch, query tokens, phrase regex, and overrides.
+        self.assertEqual(self.scalar("SELECT pinyin_initials('中国银行北京分行')"), "z g y h b j f h")
+        self.assertEqual(self.scalar("SELECT pinyin_initials('重庆解放碑 PostgreSQL')"), "c q j f b p")
+        self.assertEqual(self.scalar("SELECT pinyin_initials('二〇〇八')"), "e l l b")
+        self.assertEqual(
+            self.scalar(
+                "SELECT pinyin_initials('重庆银行', MAP {}::MAP(VARCHAR,VARCHAR), MAP {'重庆': 'zhong qing'})"
+            ),
+            "z q y h",
+        )
+        self.assertEqual(
+            self.scalar("SELECT pinyin_initials_batch(['单田芳', NULL, '东莞市莞城'])"),
+            ["s t f", None, "d g s g c"],
+        )
+        self.assertEqual(self.scalar("SELECT pinyin_initials_query_tokens('ZGYH')"), ["z", "g", "y", "h"])
+        self.assertEqual(self.scalar("SELECT pinyin_initials_query_tokens('中国银行')"), ["z", "g", "y", "h"])
+        self.assertEqual(self.scalar("SELECT pinyin_initials_query_tokens('二〇〇八')"), ["e", "l", "l", "b"])
+        self.assertEqual(self.scalar("SELECT pinyin_initials_phrase('zgyh')"), "(^| )z g y h($| )")
+        self.assertEqual(self.scalar("SELECT pinyin_initials_phrase('中国银行', 0)"), "(^| )z g y h($| )")
+        self.assertEqual(self.scalar("SELECT pinyin_initials_phrase('!!!')"), "a^")
+        self.assertTrue(
+            self.scalar("SELECT regexp_matches(pinyin_initials('中国银行北京分行'), pinyin_initials_phrase('zgyh'))")
+        )
+        self.assertFalse(
+            self.scalar("SELECT regexp_matches(pinyin_initials('招商银行深圳分行'), pinyin_initials_phrase('zgyh'))")
+        )
+        for bad_expr in ("pinyin_initials_phrase('zgyh', -1)", "pinyin_initials_phrase('zgyh', 1)"):
+            with self.subTest(bad_expr=bad_expr):
+                with self.assertRaises(duckdb.Error):
+                    self.scalar("SELECT " + bad_expr)
+
+        # Opt-in conservative filtered mode.
+        self.assertEqual(
+            self.scalar("SELECT pinyin_word_romanize_filtered('中国银行的信用卡业务')"),
+            "zhong guo yin hang xin yong ka ye wu",
+        )
+        self.assertEqual(self.scalar("SELECT pinyin_word_romanize_filtered('好的')"), "hao de")
+        self.assertEqual(
+            self.scalar("SELECT pinyin_word_romanize_filtered('目的明确且不了解细节的方案')"),
+            "mu di ming que qie bu liao jie xi jie fang an",
+        )
+        self.assertEqual(
+            self.scalar(
+                "SELECT pinyin_word_romanize_filtered('重庆银行的信用卡业务', "
+                "MAP {}::MAP(VARCHAR,VARCHAR), MAP {'重庆': 'zhong qing'})"
+            ),
+            "zhong qing yin hang xin yong ka ye wu",
+        )
+        self.assertEqual(
+            self.scalar("SELECT pinyin_word_romanize_filtered_batch(['好的', NULL, '中国银行的信用卡业务'])"),
+            ["hao de", None, "zhong guo yin hang xin yong ka ye wu"],
+        )
+
+        # NULL propagation across all new functions.
+        self.assertEqual(
+            self.db.execute(
+                "SELECT pinyin_english_stem(NULL), pinyin_english_normalize(NULL), "
+                "pinyin_english_normalize('run', NULL), pinyin_word_romanize_english(NULL), "
+                "pinyin_word_romanize_english('重庆', NULL), pinyin_word_romanize_english_batch(NULL), "
+                "pinyin_word_romanize_english_batch(['重庆'], NULL), pinyin_initials(NULL), "
+                "pinyin_initials_batch(NULL), pinyin_initials_query_tokens(NULL), "
+                "pinyin_initials_phrase(NULL), pinyin_initials_phrase('zgyh', NULL), "
+                "pinyin_word_romanize_filtered(NULL), pinyin_word_romanize_filtered_batch(NULL)"
+            ).fetchone(),
+            (None,) * 14,
+        )
+
+    def test_chunk_caches_handle_constant_and_varying_maps_and_queries(self):
+        # Multi-row constant MAP plus varying MAP in a chunk spanning multiple vectors.
+        rows = self.db.execute("""
+            SELECT count(*) FILTER (WHERE c = 'shan') AS const_hits,
+                   count(*) FILTER (WHERE v = 'custom') AS vary_hits,
+                   count(*) FILTER (WHERE v = 'chong qing') AS default_hits
+            FROM (
+                SELECT
+                    pinyin_char_romanize('单', MAP {'单': 'shan'}) AS c,
+                    pinyin_word_romanize(
+                        '重庆',
+                        MAP {}::MAP(VARCHAR,VARCHAR),
+                        CASE WHEN i % 2 = 0 THEN MAP {'重庆': 'custom'} ELSE MAP {}::MAP(VARCHAR,VARCHAR) END
+                    ) AS v
+                FROM range(5000) AS t(i)
+            )
+        """).fetchone()
+        self.assertEqual(rows, (5000, 2500, 2500))
+
+        # Multi-row pinyin_matches with both constant and per-row varying queries, modes, and slopes.
+        match_rows = self.db.execute("""
+            SELECT
+                count(*) FILTER (WHERE pinyin_matches(p, 'chongqingyinhang', 'full')) AS const_m,
+                count(*) FILTER (WHERE pinyin_matches(
+                    p,
+                    CASE WHEN i % 2 = 0 THEN 'chongqingyinhang' ELSE 'cqyh' END,
+                    CASE WHEN i % 2 = 0 THEN 'full' ELSE 'initials' END,
+                    CASE WHEN i % 4 = 0 THEN 0 ELSE 1 END
+                )) AS vary_m
+            FROM (
+                SELECT i, CASE WHEN i % 3 = 0 THEN 'chong qing shang yin hang' ELSE 'chong qing yin hang' END AS p
+                FROM range(3000) AS t(i)
+            )
+        """).fetchone()
+        expected_const = sum(1 for i in range(3000) if i % 3 != 0)
+        expected_vary = sum(1 for i in range(3000) if i % 3 != 0 or i % 4 != 0)
+        self.assertEqual(match_rows, (expected_const, expected_vary))
+
 
 class QueryTests(ExtensionTestCase):
     def test_full_pinyin_recovers_when_the_longest_syllable_leaves_no_parse(self):

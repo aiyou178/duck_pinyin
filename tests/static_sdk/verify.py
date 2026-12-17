@@ -24,7 +24,12 @@ SEARCH = """
         pinyin_matches(reading, 'zhongqingyinxing', 'full'), pinyin_matches(reading, 'cqyx', 'initials'),
         pinyin_word_romanize_batch(['重庆', NULL, '银行']), pinyin_matches(NULL, 'cq'),
         pinyin_regex_phrase_patterns_mode('tuikuanguize', 'full'),
-        pinyin_matches(pinyin_word_romanize('退款规则'), 'tuikuanguize', 'full'))
+        pinyin_matches(pinyin_word_romanize('退款规则'), 'tuikuanguize', 'full'),
+        pinyin_word_romanize('广东省东莞市莞城街道'),
+        pinyin_word_romanize_english('上海 Café 的 running databases 指南'),
+        pinyin_initials('中国银行北京分行'),
+        regexp_matches(pinyin_initials('中国银行北京分行'), pinyin_initials_phrase('zgyh')),
+        pinyin_word_romanize_filtered('中国银行的信用卡业务'))
     FROM (SELECT pinyin_word_romanize('重庆银行') AS reading)
 """
 
@@ -75,7 +80,7 @@ def check_sql(builtin, dynamic, extension):
     # external access for the subsequent catalog and scalar queries.
     static.append("SET enable_external_access=false")
     catalog = query(static, CATALOG)
-    assert len(catalog) == 22 and len({row[0] for row in catalog}) == 10
+    assert len(catalog) == 39 and len({row[0] for row in catalog}) == 20
     assert all(all(row) for row in catalog)
     assert catalog == query(loadable, CATALOG), "Loadable catalog differs"
     # Run every documented example through both adapters, including MAPs,
@@ -86,7 +91,11 @@ def check_sql(builtin, dynamic, extension):
     reference = query(static, examples_sql)
     assert len(reference) == len(examples) and all(value is not None for value in reference)
     expected_search = [["zhong qing yin xing", "chong qing yin hang", "yin yue", True, True, False, False,
-                        ["chong qing", None, "yin hang"], None, ["tui", "kuan", "gui", "ze"], True]]
+                        ["chong qing", None, "yin hang"], None, ["tui", "kuan", "gui", "ze"], True,
+                        "guang dong sheng dong guan shi guan cheng jie dao",
+                        "shang hai cafe de run databas zhi nan",
+                        "z g y h b j f h", True,
+                        "zhong guo yin hang xin yong ka ye wu"]]
     for command in (static, loadable):
         assert query(command, SEARCH) == expected_search, command[0]
         assert query(command, examples_sql) == reference, command[0]

@@ -22,6 +22,22 @@ pub(crate) fn register(con: &Connection) -> Result<(), Box<dyn Error>> {
     con.register_scalar_function::<PinyinScalar<REGEX_MODE>>("pinyin_regex_phrase_mode")?;
     con.register_scalar_function::<PinyinScalar<PHRASE>>("pinyin_phrase")?;
     con.register_scalar_function::<PinyinScalar<MATCHES>>("pinyin_matches")?;
+    con.register_scalar_function::<PinyinScalar<ENGLISH_STEM>>("pinyin_english_stem")?;
+    con.register_scalar_function::<PinyinScalar<ENGLISH_NORMALIZE>>("pinyin_english_normalize")?;
+    con.register_scalar_function::<PinyinScalar<WORD_ENGLISH>>("pinyin_word_romanize_english")?;
+    con.register_scalar_function::<PinyinScalar<WORD_ENGLISH_BATCH>>(
+        "pinyin_word_romanize_english_batch",
+    )?;
+    con.register_scalar_function::<PinyinScalar<INITIALS>>("pinyin_initials")?;
+    con.register_scalar_function::<PinyinScalar<INITIALS_BATCH>>("pinyin_initials_batch")?;
+    con.register_scalar_function::<PinyinScalar<INITIALS_QUERY_TOKENS>>(
+        "pinyin_initials_query_tokens",
+    )?;
+    con.register_scalar_function::<PinyinScalar<INITIALS_PHRASE>>("pinyin_initials_phrase")?;
+    con.register_scalar_function::<PinyinScalar<WORD_FILTERED>>("pinyin_word_romanize_filtered")?;
+    con.register_scalar_function::<PinyinScalar<WORD_FILTERED_BATCH>>(
+        "pinyin_word_romanize_filtered_batch",
+    )?;
     Ok(())
 }
 
@@ -89,6 +105,38 @@ impl<const OP: u8> VScalar for PinyinScalar<OP> {
                     boolean(),
                 ),
             ],
+            ENGLISH_STEM => vec![signature(vec![varchar()], varchar())],
+            ENGLISH_NORMALIZE => vec![
+                signature(vec![varchar()], varchar()),
+                signature(vec![varchar(), boolean()], varchar()),
+            ],
+            WORD_ENGLISH => vec![
+                signature(vec![varchar()], varchar()),
+                signature(vec![varchar(), boolean()], varchar()),
+                signature(
+                    vec![varchar(), boolean(), dictionary(), dictionary()],
+                    varchar(),
+                ),
+            ],
+            WORD_ENGLISH_BATCH => vec![
+                signature(vec![strings()], strings()),
+                signature(vec![strings(), boolean()], strings()),
+            ],
+            INITIALS => vec![
+                signature(vec![varchar()], varchar()),
+                signature(vec![varchar(), dictionary(), dictionary()], varchar()),
+            ],
+            INITIALS_BATCH => vec![signature(vec![strings()], strings())],
+            INITIALS_QUERY_TOKENS => vec![signature(vec![varchar()], strings())],
+            INITIALS_PHRASE => vec![
+                signature(vec![varchar()], varchar()),
+                signature(vec![varchar(), integer()], varchar()),
+            ],
+            WORD_FILTERED => vec![
+                signature(vec![varchar()], varchar()),
+                signature(vec![varchar(), dictionary(), dictionary()], varchar()),
+            ],
+            WORD_FILTERED_BATCH => vec![signature(vec![strings()], strings())],
             _ => unreachable!("invalid scalar operation"),
         }
     }

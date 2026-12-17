@@ -24,6 +24,16 @@ SIGNATURES = {
     "pinyin_regex_phrase_mode": (("query", "mode", "slope", "generated_pinyin"), (2, 3, 4)),
     "pinyin_phrase": (("query", "slope"), (1, 2)),
     "pinyin_matches": (("pinyin", "query", "mode", "slope", "generated_pinyin"), (2, 3, 4, 5)),
+    "pinyin_english_stem": (("word",), (1,)),
+    "pinyin_english_normalize": (("text", "stem"), (1, 2)),
+    "pinyin_word_romanize_english": (("text", "stem", "char_overrides", "word_overrides"), (1, 2, 4)),
+    "pinyin_word_romanize_english_batch": (("documents", "stem"), (1, 2)),
+    "pinyin_initials": (("text", "char_overrides", "word_overrides"), (1, 3)),
+    "pinyin_initials_batch": (("documents",), (1,)),
+    "pinyin_initials_query_tokens": (("query",), (1,)),
+    "pinyin_initials_phrase": (("query", "slope"), (1, 2)),
+    "pinyin_word_romanize_filtered": (("text", "char_overrides", "word_overrides"), (1, 3)),
+    "pinyin_word_romanize_filtered_batch": (("documents",), (1,)),
 }
 
 

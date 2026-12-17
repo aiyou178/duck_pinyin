@@ -48,6 +48,9 @@ SELECT pinyin_word_romanize('重庆银行');                         -- chong qi
 SELECT pinyin_word_romanize_batch(['重庆', NULL, '音乐']);       -- ['chong qing', NULL, 'yin yue']
 SELECT pinyin_word_romanize_tokens(['重庆', '银行', 'ABC']);     -- chong qing yin hang abc
 SELECT pinyin_char_romanize('单', MAP {'单': 'shan'});           -- shan
+SELECT pinyin_word_romanize_english('上海 Café 的 running databases 指南'); -- shang hai cafe de run databas zhi nan
+SELECT pinyin_initials('中国银行北京分行');                      -- z g y h b j f h
+SELECT pinyin_word_romanize_filtered('中国银行的信用卡业务');    -- zhong guo yin hang xin yong ka ye wu
 ```
 
 Pass the converted field to `pinyin_matches`. It can match a phrase anywhere in the field while preserving syllable order.
@@ -67,6 +70,9 @@ SELECT pinyin_matches('chong qing shang ye yin hang', 'chongqingyinhang', 'full'
 
 - `pinyin_word_romanize_tokens` accepts the tokens of one document. `pinyin_word_romanize_batch` accepts independent documents and keeps their order and NULL entries. A NULL SQL argument returns NULL. Token elements and dictionary values must be non-NULL.
 - Supply custom readings per call with `pinyin_char_romanize(text, chars)` or `pinyin_word_romanize(text, chars, words)`. Both dictionaries are `MAP(VARCHAR, VARCHAR)`. For a phrase of the same length, the custom reading takes precedence. Recompute stored pinyin after changing readings.
+- `pinyin_english_stem(word)` and `pinyin_english_normalize(text [, stem])` fold Latin diacritics, ligatures, fullwidth letters and digits, and English possessives, with Snowball Porter2 stemming enabled by default. `pinyin_word_romanize_english(text [, stem [, chars, words]])` and `pinyin_word_romanize_english_batch(documents [, stem])` combine Chinese phrase romanization with English normalization.
+- `pinyin_initials(text [, chars, words])` and `pinyin_initials_batch(documents)` emit polyphone-aware space-separated single-character initials for positional matching. `pinyin_initials_query_tokens(query)` converts ASCII, fullwidth, or Han queries into ordered single-character tokens, and `pinyin_initials_phrase(query [, slope])` builds a DuckDB RE2 expression for contiguous positional initials at slope 0.
+- `pinyin_word_romanize_filtered(text [, chars, words])` and `pinyin_word_romanize_filtered_batch(documents)` drop standalone structural particles such as `的` and `了` in inputs longer than four tokens while keeping short texts, multi-character phrases, and the leading token intact.
 - `pinyin_matches(pinyin, query [, mode [, slope [, generated_pinyin]]])` defaults to `compat` (syllable prefixes). Use `full` for whole syllables, `initials` for first letters, `autocomplete` for a prefix on the last syllable, or `auto` for mixed input. When parsing complete syllables, the parser tries the longest syllable first and tries shorter syllables if it reaches a dead end. For example, `tuikuanguize` becomes `tui kuan gui ze`. Spaces and apostrophes set explicit boundaries, so `xi'an` has two syllables and `xian` has one.
 - `slope` is the total number of syllables the match may skip. The default is 0. Queries accept up to 256 Unicode characters and 64 parsed syllables. Empty or invalid input matches nothing. An unknown mode or negative slope raises a SQL error.
 - `pinyin_regex_phrase_patterns` and `pinyin_regex_phrase_patterns_mode` return per-syllable patterns. `pinyin_regex_phrase`, `pinyin_regex_phrase_mode` and the full-mode `pinyin_phrase` produce DuckDB RE2 expressions for zero-gap matching. Set `generated_pinyin` to true when matching legacy pipe-encoded readings. [SQL examples](sql/basic.sql)

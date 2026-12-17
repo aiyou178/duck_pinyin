@@ -5,6 +5,7 @@ on:
     paths:
       - 'native/**'
       - 'src/**'
+      - 'build.rs'
       - 'data/**'
       - 'scripts/build_static_sdk.py'
       - 'scripts/build_catalog.py'

@@ -23,6 +23,16 @@ unsafe extern "C" fn duck_pinyin_evaluate(
             REGEX_MODE => invoke::<REGEX_MODE>(&input, &mut output),
             PHRASE => invoke::<PHRASE>(&input, &mut output),
             MATCHES => invoke::<MATCHES>(&input, &mut output),
+            ENGLISH_STEM => invoke::<ENGLISH_STEM>(&input, &mut output),
+            ENGLISH_NORMALIZE => invoke::<ENGLISH_NORMALIZE>(&input, &mut output),
+            WORD_ENGLISH => invoke::<WORD_ENGLISH>(&input, &mut output),
+            WORD_ENGLISH_BATCH => invoke::<WORD_ENGLISH_BATCH>(&input, &mut output),
+            INITIALS => invoke::<INITIALS>(&input, &mut output),
+            INITIALS_BATCH => invoke::<INITIALS_BATCH>(&input, &mut output),
+            INITIALS_QUERY_TOKENS => invoke::<INITIALS_QUERY_TOKENS>(&input, &mut output),
+            INITIALS_PHRASE => invoke::<INITIALS_PHRASE>(&input, &mut output),
+            WORD_FILTERED => invoke::<WORD_FILTERED>(&input, &mut output),
+            WORD_FILTERED_BATCH => invoke::<WORD_FILTERED_BATCH>(&input, &mut output),
             _ => Err("Unknown duck_pinyin scalar operation".to_owned()),
         }
     }));

@@ -101,8 +101,8 @@ try {
   const catalog = await query(`SELECT function_name, len(parameters)::INT AS arity, description, comment,
                                       examples[1] AS example FROM duckdb_functions()
                                 WHERE function_type='scalar' AND starts_with(function_name, 'pinyin_')`);
-  assert.equal(catalog.length, 22);
-  assert.equal(new Set(catalog.map(row => row.function_name)).size, 10);
+  assert.equal(catalog.length, 39);
+  assert.equal(new Set(catalog.map(row => row.function_name)).size, 20);
   for (const row of catalog) {
     assert.ok(row.description && row.comment && row.example && row.arity, row.function_name);
     assert.equal((await query(row.example)).length, 1, row.example);
@@ -117,9 +117,22 @@ try {
        full: true, initials: true, miss: false, batch: true, missing: null }]);
   assert.deepEqual(await query(`SELECT pinyin_matches(
     pinyin_word_romanize('退款规则'), 'tuikuanguize', 'full') AS matched`), [{ matched: true }]);
+  assert.deepEqual(await query(`SELECT
+    pinyin_word_romanize('广东省东莞市莞城街道') AS polyphone,
+    pinyin_english_stem('Running') AS stemmed,
+    pinyin_word_romanize_english('上海 Café 的 running databases 指南') AS eng,
+    pinyin_initials('中国银行北京分行') AS initials,
+    regexp_matches(pinyin_initials('中国银行北京分行'), pinyin_initials_phrase('zgyh')) AS initials_hit,
+    pinyin_word_romanize_filtered('中国银行的信用卡业务') AS filtered`),
+    [{ polyphone: 'guang dong sheng dong guan shi guan cheng jie dao',
+       stemmed: 'run',
+       eng: 'shang hai cafe de run databas zhi nan',
+       initials: 'z g y h b j f h',
+       initials_hit: true,
+       filtered: 'zhong guo yin hang xin yong ka ye wu' }]);
   await assert.rejects(query("SELECT pinyin_word_romanize_tokens(['重庆',NULL])"), /NULL list elements/i);
   assert.deepEqual(await query("SELECT pinyin_word_romanize('银行') AS value"), [{ value: 'yin hang' }]);
-  console.log(`DuckDB v${engine} ${platform}: duck_pinyin ${version}, 22 catalog examples and vector queries passed`);
+  console.log(`DuckDB v${engine} ${platform}: duck_pinyin ${version}, 39 catalog examples and vector queries passed`);
 } finally {
   clearTimeout(deadline);
   await browser?.close();
